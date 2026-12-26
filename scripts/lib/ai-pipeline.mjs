@@ -3,7 +3,6 @@ import { toDataUri } from './png.mjs';
 import {
   FONT_MONO,
   FONT_SANS,
-  FONT_SERIF,
   ditherPlate,
   esc,
   frame,
@@ -20,6 +19,11 @@ function clamp01(v) {
 function smoothstep(e0, e1, x) {
   const t = clamp01((x - e0) / Math.max(1e-5, e1 - e0));
   return t * t * (3 - 2 * t);
+}
+
+function smin(a, b, k) {
+  const h = clamp01(0.5 + (0.5 * (b - a)) / k);
+  return b * (1 - h) + a * h - k * h * (1 - h);
 }
 
 function hash2(px, py) {
@@ -55,29 +59,31 @@ export function volcanicStrataBayerPlate(width, height, { mobile = false, seed =
   const tephraLight   = [239, 231, 216]; // #EFE7D8
   const tephraMid     = [221, 212, 194]; // #DDD4C2
 
-  // Deep Volcanic Slate-Blue Cumulonimbus Plume
-  const plumeDeep     = [38, 46, 61];    // #262E3D
-  const plumeDark     = [62, 73, 93];    // #3E495D
-  const plumeMid      = [99, 112, 135];  // #637087
-  const plumeLight    = [155, 167, 186]; // #9BA7BA
-  const plumeRim      = [197, 206, 219]; // #C5CEDB
+  // 3D Normal-Shaded Volcanic Cumulonimbus Plume palette (soft charcoal-slate -> sunlit silver crests)
+  const plumeDeep     = [46, 55, 73];    // #2E3749
+  const plumeDark     = [74, 86, 107];   // #4A566B
+  const plumeMid      = [107, 121, 144]; // #6B7990
+  const plumeLight    = [167, 180, 198]; // #A7B4C6
+  const plumeRim      = [210, 218, 228]; // #D2DAE4
+  const plumeWarmGlow = [196, 106, 74];  // #C46A4A (warm ember/sunset under-bounce)
 
-  // Sculpted Stratovolcano Cone (Ash-Ivory left, Basalt Taupe right, Obsidian Crater Lip)
+  // Sculpted Stratovolcano Cone (Ash-Ivory left, Basalt Taupe right)
   const coneSunHi     = [237, 229, 214]; // #EDE5D6
   const coneSunMid    = [214, 203, 183]; // #D6CBB7
   const coneShadeHi   = [184, 173, 155]; // #B8AD9B
   const coneShadeLo   = [150, 140, 125]; // #968C7D
-  const craterLip     = [54, 51, 47];    // #36332F
 
   // Molten Lava Rivulet (15 TOOL CALLS)
   const lavaRed       = [200, 45, 36];   // #C82D24
   const lavaBright    = [242, 116, 53];  // #F27435
   const lavaCore      = [255, 224, 148]; // #FFE094
 
-  // Billowing Right Pyroclastic Surge (FLANK VENT · BLOCKED)
-  const pyroDark      = [79, 45, 55];    // #4F2D37
-  const pyroMid       = [143, 53, 68];   // #8F3544
-  const pyroRim       = [181, 158, 157]; // #B59E9D
+  // Sculpted Rolling Right Pyroclastic Surge Cloud (FLANK VENT · BLOCKED)
+  const pyroCore      = [82, 43, 53];    // #522B35
+  const pyroCrimson   = [150, 56, 70];   // #963846
+  const pyroMid       = [114, 74, 85];   // #724A55
+  const pyroLight     = [163, 136, 139]; // #A3888B
+  const pyroCrest     = [203, 185, 180]; // #CBB9B4
 
   // 4 Deep Mineral Print Strata
   const indigoA       = [30, 50, 82];    // #1E3252 (L4: Auto-Context & Trim)
@@ -107,27 +113,87 @@ export function volcanicStrataBayerPlate(width, height, { mobile = false, seed =
   const craterPv = mobile ? 0.41 : 0.42;
   const cutawayTopPv = mobile ? 0.59 : 0.60;
   const cornerU = mobile ? 0.43 : 0.41;
+  const halfCrater = mobile ? 0.028 : 0.021;
 
-  // 7 overlapping organic cumulonimbus anvil cloud lobes sweeping up & curving gently left
-  const cloudLobes = mobile
+  // 10 clustered billowing cauliflower puffs for the main Plinian umbrella + leftward anvil plume
+  const cloudPuffs = mobile
     ? [
-        { cx: peakU - 0.02, cy: 0.16, rx: 0.19, ry: 0.095 },
-        { cx: peakU - 0.14, cy: 0.185, rx: 0.15, ry: 0.080 },
-        { cx: peakU + 0.09, cy: 0.195, rx: 0.12, ry: 0.070 },
-        { cx: peakU - 0.27, cy: 0.215, rx: 0.15, ry: 0.068 },
-        { cx: peakU - 0.40, cy: 0.230, rx: 0.16, ry: 0.062 },
-        { cx: peakU - 0.52, cy: 0.238, rx: 0.16, ry: 0.056 },
-        { cx: peakU - 0.08, cy: 0.240, rx: 0.12, ry: 0.058 }
+        // Cauliflower crown domes above crater
+        { cx: peakU - 0.01, cy: 0.135, rx: 0.125, ry: 0.068 },
+        { cx: peakU - 0.12, cy: 0.155, rx: 0.115, ry: 0.064 },
+        { cx: peakU + 0.09, cy: 0.175, rx: 0.095, ry: 0.056 },
+        { cx: peakU - 0.03, cy: 0.215, rx: 0.115, ry: 0.058 },
+        { cx: peakU + 0.05, cy: 0.232, rx: 0.085, ry: 0.048 },
+        // Wind-swept tapering leftward anvil puffs
+        { cx: peakU - 0.23, cy: 0.192, rx: 0.120, ry: 0.056 },
+        { cx: peakU - 0.34, cy: 0.215, rx: 0.120, ry: 0.050 },
+        { cx: peakU - 0.45, cy: 0.226, rx: 0.115, ry: 0.044 },
+        { cx: peakU - 0.55, cy: 0.234, rx: 0.105, ry: 0.036 },
+        { cx: peakU - 0.16, cy: 0.238, rx: 0.105, ry: 0.046 }
       ]
     : [
-        { cx: peakU - 0.02, cy: 0.155, rx: 0.145, ry: 0.095 },
-        { cx: peakU - 0.13, cy: 0.180, rx: 0.125, ry: 0.080 },
-        { cx: peakU + 0.08, cy: 0.190, rx: 0.095, ry: 0.068 },
-        { cx: peakU - 0.25, cy: 0.205, rx: 0.125, ry: 0.068 },
-        { cx: peakU - 0.37, cy: 0.222, rx: 0.135, ry: 0.060 },
-        { cx: peakU - 0.50, cy: 0.232, rx: 0.140, ry: 0.054 },
-        { cx: peakU - 0.06, cy: 0.235, rx: 0.100, ry: 0.055 }
+        // Cauliflower crown domes above crater
+        { cx: peakU - 0.01, cy: 0.132, rx: 0.095, ry: 0.068 },
+        { cx: peakU - 0.10, cy: 0.152, rx: 0.090, ry: 0.064 },
+        { cx: peakU + 0.075, cy: 0.172, rx: 0.075, ry: 0.055 },
+        { cx: peakU - 0.025, cy: 0.212, rx: 0.092, ry: 0.056 },
+        { cx: peakU + 0.045, cy: 0.228, rx: 0.070, ry: 0.046 },
+        // Wind-swept tapering leftward anvil puffs
+        { cx: peakU - 0.21, cy: 0.188, rx: 0.098, ry: 0.056 },
+        { cx: peakU - 0.32, cy: 0.210, rx: 0.105, ry: 0.048 },
+        { cx: peakU - 0.43, cy: 0.224, rx: 0.105, ry: 0.042 },
+        { cx: peakU - 0.54, cy: 0.232, rx: 0.098, ry: 0.035 },
+        { cx: peakU - 0.14, cy: 0.236, rx: 0.092, ry: 0.045 }
       ];
+
+  // 4 sculpted rolling pyroclastic surge puffs hugging the right volcano slope
+  const flankPuffs = mobile
+    ? [
+        { cx: peakU + 0.065, cy: craterPv + 0.008, rx: 0.052, ry: 0.034 },
+        { cx: peakU + 0.115, cy: craterPv + 0.046, rx: 0.056, ry: 0.036 },
+        { cx: peakU + 0.168, cy: craterPv + 0.088, rx: 0.058, ry: 0.036 },
+        { cx: peakU + 0.218, cy: craterPv + 0.126, rx: 0.052, ry: 0.030 }
+      ]
+    : [
+        { cx: peakU + 0.055, cy: craterPv + 0.006, rx: 0.042, ry: 0.032 },
+        { cx: peakU + 0.102, cy: craterPv + 0.042, rx: 0.046, ry: 0.034 },
+        { cx: peakU + 0.152, cy: craterPv + 0.082, rx: 0.048, ry: 0.034 },
+        { cx: peakU + 0.198, cy: craterPv + 0.118, rx: 0.044, ry: 0.028 }
+      ];
+
+  // Continuous smooth-min SDF for the main Plinian eruption column & cauliflower anvil
+  function evalCloudSDF(cu, cpv) {
+    // Expanding Plinian rising column stem starting narrow inside crater mouth (fixes notch!)
+    let d = 9.0;
+    if (cpv <= craterPv + 0.002 && cpv >= 0.17) {
+      const riseT = smoothstep(craterPv, 0.19, cpv);
+      const stemW = halfCrater * 0.85 + riseT * (mobile ? 0.052 : 0.042);
+      const stemX = peakU - (craterPv - cpv) * 0.055;
+      const dStem = Math.abs(cu - stemX) / Math.max(0.01, stemW) - 1.0;
+      const dCapBot = (cpv - (craterPv - 0.004)) / 0.022;
+      d = Math.max(dStem, dCapBot);
+    }
+    for (let i = 0; i < cloudPuffs.length; i++) {
+      const P = cloudPuffs[i];
+      const dP = Math.hypot((cu - P.cx) / P.rx, (cpv - P.cy) / P.ry) - 1.0;
+      d = smin(d, dP, 0.24);
+    }
+    // 2-octave FBM billowing edge turbulence
+    const turb = (fbm(cu * 9.0 + seed, cpv * 9.0) - 0.5) * 0.26 + (fbm(cu * 19.0 + seed, cpv * 19.0) - 0.5) * 0.12;
+    return d + turb;
+  }
+
+  // Continuous smooth-min SDF for the rolling right pyroclastic flank surge cloud
+  function evalFlankSDF(cu, cpv) {
+    let d = 9.0;
+    for (let i = 0; i < flankPuffs.length; i++) {
+      const P = flankPuffs[i];
+      const dP = Math.hypot((cu - P.cx) / P.rx, (cpv - P.cy) / P.ry) - 1.0;
+      d = smin(d, dP, 0.26);
+    }
+    const turb = (fbm(cu * 14.0 + seed, cpv * 14.0) - 0.5) * 0.24;
+    return d + turb;
+  }
 
   for (let y = 0; y < height; y++) {
     const v = (y + 0.5) / height;
@@ -158,7 +224,6 @@ export function volcanicStrataBayerPlate(width, height, { mobile = false, seed =
       const blockTopPv = cutawayTopPv + dip;
 
       // Graceful concave stratovolcano silhouette
-      const halfCrater = mobile ? 0.028 : 0.021;
       const slopeD = Math.max(0, adu - halfCrater);
       const coneSlopePv = craterPv + Math.pow(slopeD * (mobile ? 1.82 : 1.52), 0.86) * 0.44;
       const craterDip = adu < halfCrater ? (1 - (adu / halfCrater) ** 2) * 0.010 : 0;
@@ -308,10 +373,10 @@ export function volcanicStrataBayerPlate(width, height, { mobile = false, seed =
           }
         } else if (onRightPyro) {
           const pEdge = Math.abs(pv - (pyroPathPv + pyroPuff)) / Math.max(0.01, pyroHalfW);
-          if (pEdge > 0.74) {
-            rgb = pyroRim;
+          if (pEdge > 0.72) {
+            rgb = pyroLight;
           } else {
-            rgb = nSlope > th ? pyroMid : pyroDark;
+            rgb = nSlope > th ? pyroCrimson : pyroCore;
           }
         } else {
           // Sunlit ash-ivory left flank vs cool basalt-taupe shaded right flank + subtle gullies
@@ -325,56 +390,62 @@ export function volcanicStrataBayerPlate(width, height, { mobile = false, seed =
           }
         }
       } else {
-        // 4. Upper Dawn Sky + 7-Lobe Cumulonimbus Plume + Wind-Slanted Tephra Curtain
+        // 4. Upper Dawn Sky + 3D Normal-Shaded Cauliflower Plinian Cloud + Rolling Flank Surge + Tephra
         const nSky = fbm(u * 5.8 + seed, pv * 5.8);
-        const nFine = fbm(u * 13.5 + seed, pv * 13.5);
 
-        // Rising eruption column stem
-        const stemHalfW = (mobile ? 0.042 : 0.034) + smoothstep(craterPv, 0.21, pv) * (mobile ? 0.050 : 0.040);
-        const inStem =
-          pv < craterPv + 0.01 &&
-          pv > 0.18 &&
-          Math.abs(u - (peakU - (craterPv - pv) * 0.06)) < stemHalfW;
-
-        // 7-lobe organic billowing cumulonimbus anvil plume
-        let minLobe = 9.0;
-        for (let i = 0; i < cloudLobes.length; i++) {
-          const L = cloudLobes[i];
-          const dL = Math.hypot((u - L.cx) / L.rx, (pv - L.cy) / L.ry);
-          if (dL < minLobe) minLobe = dL;
-        }
-        const inAnvil = minLobe + (nSky - 0.5) * 0.20 < 1.0;
-
-        // Right flank billowing smoke puff above pyroclastic surge
-        const flankDist = Math.hypot((u - (peakU + 0.10)) / (mobile ? 0.115 : 0.085), (pv - (craterPv - 0.02)) / 0.080);
-        const inFlankPuff = flankDist + (nSky - 0.5) * 0.20 < 0.85;
+        const dCloud = evalCloudSDF(u, pv);
+        const dFlank = pv > craterPv - 0.05 && u > peakU + 0.01 ? evalFlankSDF(u, pv) : 9.0;
 
         // Wind-slanted warm parchment tephra ashfall curtain beneath left anvil
         const slant = (pv - 0.26) * 0.18;
         const tephraRight = (mobile ? 0.23 : 0.21) - slant;
         const inTephra = pv > 0.25 && u < tephraRight + (nSky - 0.5) * 0.04;
 
-        if (inStem || inAnvil || inFlankPuff) {
+        if (dCloud < 0.0) {
+          // Warm molten throat glow illuminating lower eruption column & cloud base
           const throatGlow = Math.exp(-Math.hypot((u - peakU) * 14, (pv - (craterPv - 0.03)) * 10) * 1.45);
-          if (throatGlow > 0.42 + th * 0.30) {
+          const baseBounce = Math.exp(-Math.hypot((u - peakU) * 6.5, (pv - (craterPv - 0.12)) * 9.0) * 1.8);
+
+          if (throatGlow > 0.44 + th * 0.28) {
             rgb = magmaOrange;
-          } else if (throatGlow > 0.20 + th * 0.30) {
+          } else if (throatGlow > 0.22 + th * 0.28) {
             rgb = magmaRed;
           } else {
-            // Directional top-left sunlight on cloud crests, deep slate-blue undersides
-            const rimLift = (0.24 - pv) * 1.65 + (0.5 - u) * 0.18;
-            const pTone = clamp01(0.42 + rimLift + (nSky - 0.5) * 0.42 + (nFine - 0.5) * 0.24);
-            if (pTone > 0.84 + th * 0.18) {
+            // Directional 3D cloud lighting via SDF gradient (top-left sunlit crests, volumetric shaded bellies)
+            const dLit = evalCloudSDF(u + 0.012, pv + 0.018);
+            const gradLight = clamp01(0.50 + (dCloud - dLit) * 3.8);
+            const altitudeLift = clamp01((0.26 - pv) * 2.2);
+            const edgeRim = smoothstep(-0.22, -0.02, dCloud) * clamp01((0.22 - pv) * 4.5);
+            const pTone = clamp01(gradLight * 0.58 + altitudeLift * 0.34 + edgeRim * 0.26);
+
+            if (baseBounce > 0.42 + th * 0.32 && pv > 0.21) {
+              rgb = plumeWarmGlow;
+            } else if (pTone > 0.76 + th * 0.18) {
               rgb = plumeRim;
-            } else if (pTone > 0.60 + th * 0.28) {
+            } else if (pTone > 0.54 + th * 0.26) {
               rgb = plumeLight;
-            } else if (pTone > 0.34 + th * 0.34) {
+            } else if (pTone > 0.34 + th * 0.30) {
               rgb = plumeMid;
-            } else if (pTone > 0.14 + th * 0.34) {
+            } else if (pTone > 0.16 + th * 0.30) {
               rgb = plumeDark;
             } else {
               rgb = plumeDeep;
             }
+          }
+        } else if (dFlank < 0.0) {
+          // 3D normal-shaded rolling pyroclastic flank cloud hugging the right slope
+          const dFLit = evalFlankSDF(u + 0.010, pv + 0.014);
+          const fLight = clamp01(0.48 + (dFlank - dFLit) * 3.6);
+          if (fLight > 0.72 + th * 0.22) {
+            rgb = pyroCrest;
+          } else if (fLight > 0.48 + th * 0.26) {
+            rgb = pyroLight;
+          } else if (fLight > 0.26 + th * 0.28) {
+            rgb = pyroMid;
+          } else if (fLight > 0.12 + th * 0.26) {
+            rgb = pyroCrimson;
+          } else {
+            rgb = pyroCore;
           }
         } else if (inTephra) {
           // Subtle wind-slanted rain streaks
@@ -659,27 +730,12 @@ export function renderAiPipeline(theme, mobile) {
     `<circle r="1.3" fill="#2B3342" opacity="0.60"><animateMotion dur="3.8s" begin="1.9s" repeatCount="indefinite"><mpath href="#${ashId}"/></animateMotion></circle>`
   );
 
-  // 3. Tier 1 Poster Masthead ("My AI Pipeline" in Instrument Serif Italic + compact <- TOKEN FLOW)
-  const mastY = postY + (mobile ? 22 : 27);
-  labels.push(
-    annotText(innerX, mastY, 'My AI Pipeline', {
-      anchor: 'start',
-      size: mobile ? 18.5 : 24,
-      weight: '400',
-      style: 'italic',
-      fill: '#181412',
-      halo: '#DE9358',
-      haloW: 3.2,
-      tracking: '0.01em',
-      family: FONT_SERIF
-    })
-  );
-
+  // 3. Top-Left Wind Direction Arrow Badge (<- TOKEN FLOW, no duplicate in-canvas title)
   const wx = innerX;
-  const wy = postY + (mobile ? 29 : 34);
-  const ww = mobile ? 88 : 104;
-  const wh = mobile ? 14 : 15.5;
-  const tipW = 9.5;
+  const wy = postY + 13;
+  const ww = mobile ? 92 : 110;
+  const wh = mobile ? 15 : 16.5;
+  const tipW = 10;
   const windPts = [
     `${num(wx)},${num(wy + wh / 2)}`,
     `${num(wx + tipW)},${num(wy)}`,
@@ -691,7 +747,7 @@ export function renderAiPipeline(theme, mobile) {
   ].join(' ');
   labels.push(
     `<polygon points="${windPts}" fill="#181412" stroke="#F8E5CC" stroke-width="0.85"/>`,
-    `<text x="${num(wx + tipW + (ww - tipW) / 2)}" y="${num(wy + wh / 2 + 2.7)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="${mobile ? 6.6 : 7.4}" font-weight="700" letter-spacing="0.09em" fill="#FAF6EE">TOKEN FLOW</text>`
+    `<text x="${num(wx + tipW + (ww - tipW) / 2)}" y="${num(wy + wh / 2 + 2.8)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="${mobile ? 6.8 : 7.6}" font-weight="700" letter-spacing="0.09em" fill="#FAF6EE">TOKEN FLOW</text>`
   );
 
   // 4. Tier 2 & 3 Architectural Elbow Callouts & Strata Labels (Zero Cards!)
@@ -906,7 +962,7 @@ export function renderAiPipeline(theme, mobile) {
     w: W,
     h: H,
     label: 'My AI Pipeline — Volcanic Risograph Geological Atlas: Data & 768-d Embedding, pgvector HNSW Vector DB, Hybrid RAG & Long-Term Memory, Auto-Context & 6-Turn Trim, Fine-Tuning & LLM Core Magma Chamber, System Prompt & ADK Conduit, 15 Tool Calls Lava Flow, 3-Layer Guardrails Crater, Flank Blocked Vent, and HITL Verified Eruption Output',
-    fonts: ['geist', 'serif', 'mono'],
+    fonts: ['geist', 'mono'],
     defs: defs.join(''),
     extraCss: `text{font-family:${FONT_SANS};}`,
     body: pl.markup + topBar + drafts.join('') + anims.join('') + labels.join('') + bottomStrip
