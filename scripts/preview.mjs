@@ -125,7 +125,7 @@ function buildHtml() {
       <a href="https://raihanmeilano.vercel.app" target="_blank" rel="noopener noreferrer">${pic('../assets/svg', 'hero', `${profile.name} — ${profile.headline}`)}
       </a>
       <a href="https://raihanmeilano.vercel.app" target="_blank" rel="noopener noreferrer">${pic('../live', 'record', `01 / Dossier — ${profile.name}`)}
-      </a>${pic('../live', 'stats', 'Field Data Stats')}${pic('../assets/svg', 'architecture', '02 / Architecture — FDE & AI Systems Stack')}${pic('../assets/svg', 'map3d', '03 / E2E Flow Map — Flutter + Maestro')}${pic('../assets/svg', 'streamgraph', '03B / E2E Stream — Maestro Run History')}
+      </a>${pic('../live', 'stats', 'Field Data Stats')}${pic('../assets/svg', 'architecture', '02 / Architecture — FDE & AI Systems Stack')}${pic('../assets/svg', 'ai-pipeline', '02B / AI Pipeline — RAG, Guardrails & Fine-Tuning')}${pic('../assets/svg', 'map3d', '03 / E2E Flow Map — Flutter + Maestro')}${pic('../assets/svg', 'streamgraph', '03B / E2E Stream — Maestro Run History')}
       <a href="https://github.com/${profile.handle}" target="_blank" rel="noopener noreferrer">${pic('../live', 'languages', '04 / Most Used Languages')}
       </a>
       <a href="https://github.com/${profile.handle}" target="_blank" rel="noopener noreferrer">${pic('../live', 'heatmap', '05 / Thermal Activity Heatmap')}

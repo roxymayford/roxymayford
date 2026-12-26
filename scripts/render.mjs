@@ -14,6 +14,7 @@ import {
   horizonDitherPlate
 } from './lib/bayer.mjs';
 import { renderThermalHeatmapRgba } from './lib/heatmap.mjs';
+import { renderAiPipeline } from './lib/ai-pipeline.mjs';
 import { renderMap3d } from './lib/map3d.mjs';
 import { renderStreamgraph } from './lib/streamgraph.mjs';
 import {
@@ -965,6 +966,8 @@ function buildReadme() {
     '',
     pictureBlock('assets/svg', 'architecture', '02 / Architecture: FDE & AI Systems Stack and Production Targets'),
     '',
+    pictureBlock('assets/svg', 'ai-pipeline', '02B / AI Pipeline: Aerodynamic RAG, Embedding, System Prompt, Guardrails, and Volcanic Fine-Tuning Conduit'),
+    '',
     pictureBlock('assets/svg', 'map3d', '03 / E2E Flow Map: Anonymized 3D Flutter + Maestro mobile app flow topology'),
     '',
     pictureBlock('assets/svg', 'streamgraph', '03B / E2E Stream: Maestro weekly E2E run history stream graph'),
@@ -1004,6 +1007,7 @@ function main() {
 
   staticCount += writeCard4(STATIC_DIR, 'hero', renderHero);
   staticCount += writeCard4(STATIC_DIR, 'architecture', renderArchitecture);
+  staticCount += writeCard4(STATIC_DIR, 'ai-pipeline', renderAiPipeline);
   staticCount += writeCard4(STATIC_DIR, 'map3d', (t, m) => renderMap3d(t, m, GRAPH_DATA));
   staticCount += writeCard4(STATIC_DIR, 'streamgraph', (t, m) => renderStreamgraph(t, m, HISTORY_DATA));
   staticCount += writeCard4(STATIC_DIR, 'footer', renderFooter);

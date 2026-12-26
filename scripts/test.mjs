@@ -26,6 +26,7 @@ import {
   computeActivityStats,
   renderThermalHeatmapRgba
 } from './lib/heatmap.mjs';
+import { renderAiPipeline } from './lib/ai-pipeline.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
@@ -512,7 +513,28 @@ test('Face-free & GitHub-Android safety: zero hero masks/portraits, zero record 
   }
 });
 
-test('SVG Integrity & GitHub Camo Audit across all 44 generated SVGs', () => {
+test('ai-pipeline.mjs: renders animated aerodynamic RAG, Guardrails, and LoRA volcanic strata SVG', () => {
+  for (const theme of ['dark', 'light']) {
+    for (const mobile of [false, true]) {
+      const svg = renderAiPipeline(theme, mobile);
+      assert.ok(svg.startsWith('<svg '), 'must start with <svg');
+      assert.ok(svg.trimEnd().endsWith('</svg>'), 'must end with </svg>');
+      assert.ok(svg.includes('EMBEDDING'), 'missing EMBEDDING stage');
+      assert.ok(svg.includes('RAG'), 'missing RAG stage');
+      assert.ok(svg.includes('SYS PROMPT'), 'missing SYS PROMPT stage');
+      assert.ok(svg.includes('GUARDRAILS'), 'missing GUARDRAILS stage');
+      assert.ok(svg.includes('LoRA'), 'missing LoRA fine-tuning stage');
+      assert.ok(svg.includes('stroke-dashoffset'), 'missing aerodynamic animated streamlines');
+      assert.ok(svg.includes('<animateMotion'), 'missing animated flow packets');
+      assert.ok(!/<mask\b/i.test(svg), 'must not use <mask> (GitHub Android safety)');
+      assert.ok(!/\bNaN\b/.test(svg), 'must not contain NaN');
+      assert.ok(!/\bundefined\b/.test(svg), 'must not contain undefined');
+      assert.ok(Buffer.byteLength(svg, 'utf8') < 220 * 1024, 'must stay under 220 KB');
+    }
+  }
+});
+
+test('SVG Integrity & GitHub Camo Audit across all 48 generated SVGs', () => {
   const staticFiles = readdirSync(STATIC_SVG_DIR)
     .filter((f) => f.endsWith('.svg'))
     .sort()
@@ -523,9 +545,9 @@ test('SVG Integrity & GitHub Camo Audit across all 44 generated SVGs', () => {
     .map((f) => join(LIVE_SVG_DIR, f));
 
   const allFiles = [...staticFiles, ...liveFiles];
-  assert.equal(staticFiles.length, 28, `expected 28 static SVGs, got ${staticFiles.length}`);
+  assert.equal(staticFiles.length, 32, `expected 32 static SVGs, got ${staticFiles.length}`);
   assert.equal(liveFiles.length, 16, `expected 16 live SVGs, got ${liveFiles.length}`);
-  assert.equal(allFiles.length, 44, `expected 44 total SVGs, got ${allFiles.length}`);
+  assert.equal(allFiles.length, 48, `expected 48 total SVGs, got ${allFiles.length}`);
 
   const MAX_BYTES = 300 * 1024;
   const externalHrefRe = /(?:xlink:)?href\s*=\s*["']\s*https?:\/\//i;
