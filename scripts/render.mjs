@@ -1,771 +1,406 @@
+#!/usr/bin/env node
+// Renders all static (assets/svg/) and live (live/) SVG profile cards matching
+// raihanmeilano.vercel.app (porto-new) 100%, and rewrites README.md.
+// Pure Node.js 22 ESM, zero npm dependencies.
+
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { toDataUri } from './lib/png.mjs';
 import {
-  cardDitherPlate,
+  fbmBayerPlate,
+  heroPortraitBayerPlate,
   horizonDitherPlate,
   portraitDitherPlate
 } from './lib/bayer.mjs';
-import { computeActivityStats, renderThermalHeatmapRgba } from './lib/heatmap.mjs';
+import { renderThermalHeatmapRgba } from './lib/heatmap.mjs';
 import {
   FONT_MONO,
   FONT_SANS,
   FONT_SERIF,
+  actionBtn,
+  ditherPlate,
   esc,
   frame,
-  glitchHeading,
   languageSpectrumBarUri,
   num,
   palette,
-  plate,
-  rail,
   renderIcon,
   scanBeam,
   svgDoc,
+  swissRuler,
   truncate,
   typewriterMask
 } from './lib/kit.mjs';
-import { toDataUri } from './lib/png.mjs';
 import { profile } from './data/profile.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
 const STATIC_DIR = join(ROOT, 'assets', 'svg');
 const LIVE_DIR = join(ROOT, 'live');
-const DATA_DIR = join(__dirname, 'data');
+const OUTPUT_RAW_BASE = 'https://raw.githubusercontent.com/roxymayford/roxymayford/output';
 
-const ICONS = JSON.parse(readFileSync(join(DATA_DIR, 'icons.json'), 'utf8'));
-const PORTRAIT_LUMA = JSON.parse(readFileSync(join(DATA_DIR, 'portrait-luma.json'), 'utf8'));
-const ACTIVITY = JSON.parse(readFileSync(join(DATA_DIR, 'activity.json'), 'utf8'));
-
-const LIVE_BASE = 'https://raw.githubusercontent.com/roxymayford/roxymayford/output';
-
-function wrapWords(text, maxChars) {
-  const words = String(text ?? '').trim().split(/\s+/);
-  const lines = [];
-  let current = '';
-  for (const word of words) {
-    if (!current) {
-      current = word;
-    } else if (current.length + 1 + word.length <= maxChars) {
-      current += ` ${word}`;
-    } else {
-      lines.push(current);
-      current = word;
-    }
-  }
-  if (current) lines.push(current);
-  return lines;
-}
+const ICONS = JSON.parse(readFileSync(join(__dirname, 'data', 'icons.json'), 'utf8'));
+const PORTRAIT_LUMA = JSON.parse(readFileSync(join(__dirname, 'data', 'portrait-luma.json'), 'utf8'));
+const HERO_LUMA = JSON.parse(readFileSync(join(__dirname, 'data', 'hero-luma.json'), 'utf8'));
+const ACTIVITY = JSON.parse(readFileSync(join(__dirname, 'data', 'activity.json'), 'utf8'));
 
 function isoDateOnly(iso) {
-  const s = String(iso ?? '');
+  const s = String(iso || '').trim();
   return s.length >= 10 ? s.slice(0, 10) : '2026-12-26';
 }
 
+function fmtInt(n) {
+  const v = Number(n);
+  return Number.isFinite(v) ? v.toLocaleString('en-US') : '0';
+}
+
 // ============================================================================
-// 1. HERO CARD
+// 1. HERO CARD — Exact match to Screenshot 1 (1e78.jpg)
+//    Pure 2-color Electric Cobalt (#1332D6) + Warm Dusk Sand (#AE9F86) 1-bit Bayer
+//    portrait + Jakarta skyline, monumental Instrument Serif "Raihan / Meilano"
 // ============================================================================
 function renderHero(theme, mobile) {
   const ink = palette(theme);
-  const { W, s } = frame(mobile);
-  const pad = mobile ? 5 : 6;
-  const cw = W - pad * 2 - s;
-  const ch = mobile ? 306 : 308;
-  const H = ch + pad * 2 + s;
-  const cx = pad + cw / 2;
+  const { W, pad } = frame(mobile);
+  const H = mobile ? 430 : 386;
+  const r = { x: 2, y: 2, w: W - (theme === 'light' ? 7 : 4), h: H - (theme === 'light' ? 7 : 4) };
 
-  const ditherUri = cardDitherPlate(
-    theme,
-    mobile ? 160 : 240,
-    mobile ? 150 : 100,
-    'hero'
-  );
-  const bg = plate(ink, { x: pad, y: pad, w: cw, h: ch }, ditherUri, {
-    s,
-    id: 'hero-plate',
-    scrim: true,
-    scrimInset: mobile ? 7 : 10
-  });
-  const scan = scanBeam(ink, { x: pad + 1, y: pad + 1, w: cw - 2, h: ch - 2 }, {
-    dur: '8s',
-    id: 'hero-scan'
-  });
+  const heroImg = heroPortraitBayerPlate(mobile ? HERO_LUMA.mobile : HERO_LUMA.desktop);
+  const pl = ditherPlate(ink, r, heroImg, { id: 'hero-pl', radius: 2 });
+  const sc = scanBeam(ink, r, { dur: '9s', begin: '0.5s', id: 'hero-sc' });
 
-  const innerL = pad + (mobile ? 14 : 20);
-  const innerR = pad + cw - (mobile ? 14 : 20);
-  const innerW = innerR - innerL;
+  const cx = r.x + r.w / 2;
 
-  const gh = glitchHeading(profile.name, {
-    x: cx,
-    y: mobile ? 84 : 108,
-    fontSize: mobile ? 32 : 46,
-    ink,
-    id: 'hero-gh',
-    anchor: 'middle'
-  });
-
-  const topBarY = mobile ? 26 : 30;
-  const topBar = [
-    `<rect x="${num(innerL)}" y="${num(topBarY - 7.5)}" width="8" height="8" fill="${ink.accent}"/>`,
-    `<text x="${num(innerL + 14)}" y="${num(topBarY)}" font-family="${FONT_MONO}" font-size="${mobile ? 8.5 : 10}" font-weight="600" letter-spacing="0.10em" fill="${ink.muted}">PROFILE // ${esc(profile.unit)}</text>`,
-    `<text x="${num(innerR - 14)}" y="${num(topBarY)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${mobile ? 8.5 : 10}" font-weight="600" letter-spacing="0.08em" fill="${ink.accent}">${mobile ? 'FDE · AI ENG' : 'FDE · AI ENGINEER'}</text>`,
-    `<circle cx="${num(innerR - 4)}" cy="${num(topBarY - 3.5)}" r="3.5" fill="${ink.ember}" class="anim-pulse"/>`,
-    rail(ink, mobile ? 40 : 46, innerL, innerR)
+  // Top-right minimal glass pill matching HeroSection.tsx (ID/EN pill style)
+  const pillW = mobile ? 148 : 210;
+  const pillH = 26;
+  const pillX = r.x + r.w - pad - pillW;
+  const pillY = r.y + (mobile ? 14 : 18);
+  const topPill = [
+    `<rect x="${num(pillX)}" y="${num(pillY)}" width="${num(pillW)}" height="${num(pillH)}" rx="13" fill="rgba(7,8,15,0.28)" stroke="rgba(247,246,242,0.40)" stroke-width="1"/>`,
+    `<rect x="${num(pillX + 4)}" y="${num(pillY + 4)}" width="${num(mobile ? 56 : 74)}" height="18" rx="9" fill="#F7F6F2"/>`,
+    `<text x="${num(pillX + 4 + (mobile ? 28 : 37))}" y="${num(pillY + 16.5)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="9" font-weight="600" letter-spacing="0.08em" fill="#07080F">FDE · AI</text>`,
+    `<circle cx="${num(pillX + (mobile ? 70 : 88))}" cy="${num(pillY + 13)}" r="2.8" fill="#5AB9FC" class="anim-pulse"/>`,
+    `<text x="${num(pillX + (mobile ? 78 : 96))}" y="${num(pillY + 16.5)}" font-family="${FONT_MONO}" font-size="8.5" letter-spacing="0.06em" fill="#F7F6F2">${mobile ? 'OPEN INTERN' : 'OPEN TO INTERNSHIP'}</text>`
   ].join('');
 
-  const subtitleY = mobile ? 110 : 138;
-  const taglineY = mobile ? 129 : 162;
-  const subtitleColor = theme === 'light' ? ink.cobalt : ink.warm;
-  const taglineText = mobile
-    ? 'FDE · AI ENG · FULLSTACK · EDGE CV · LOCAL LLM'
-    : profile.tagline;
+  // Top-left subtle portfolio tag
+  const topLeft = `<text x="${num(r.x + pad)}" y="${num(pillY + 16.5)}" font-family="${FONT_MONO}" font-size="9.5" letter-spacing="0.14em" fill="#F7F6F2" filter="url(#tshadow)">2026 · ROXYMAYFORD</text>`;
 
-  const displayBlock = [
-    gh.markup,
-    `<text x="${num(cx)}" y="${num(subtitleY)}" text-anchor="middle" font-family="${FONT_SERIF}" font-style="italic" font-size="${mobile ? 18.5 : 23}" fill="${subtitleColor}">${esc(profile.headline)}</text>`,
-    `<text x="${num(cx)}" y="${num(taglineY)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="${mobile ? 8.2 : 10.2}" letter-spacing="${mobile ? '0.09em' : '0.14em'}" fill="${ink.muted}">${esc(taglineText)}</text>`,
-    rail(ink, mobile ? 143 : 179, innerL, innerR)
+  // Monumental Instrument Serif identity: "Raihan" (Regular 400) + "Meilano" (Italic 400)
+  const titleSize = mobile ? 60 : 82;
+  const titleShift = mobile ? 14 : 24;
+  const y1 = mobile ? 268 : 206;
+  const y2 = mobile ? 318 : 272;
+  const heroTitle = [
+    `<g filter="url(#heroshadow)">`,
+    `<text x="${num(cx - titleShift)}" y="${num(y1)}" text-anchor="middle" font-family="${FONT_SERIF}" font-size="${num(titleSize)}" font-weight="400" letter-spacing="-0.03em" fill="#F7F6F2">Raihan</text>`,
+    `<text x="${num(cx + titleShift)}" y="${num(y2)}" text-anchor="middle" font-family="${FONT_SERIF}" font-size="${num(titleSize)}" font-weight="400" font-style="italic" letter-spacing="-0.03em" fill="#F7F6F2">Meilano</text>`,
+    `</g>`
   ].join('');
 
-  // 2-column telemetry metadata
-  const metaTopY = mobile ? 160 : 199;
-  const metaStepY = mobile ? 22 : 20;
-  const col1X = innerL + (mobile ? 2 : 6);
-  const col2X = mobile ? innerL + innerW * 0.505 : cx + 16;
-  const iconSz = mobile ? 11 : 13;
-  const metaFontSz = mobile ? 8.8 : 10.8;
+  // Tracked mono role line directly below monumental serif title
+  const roleY = mobile ? 344 : 302;
+  const roleLine = `<text x="${num(cx)}" y="${num(roleY)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="${mobile ? 9 : 11}" letter-spacing="${mobile ? '0.16em' : '0.26em'}" fill="#F7F6F2" opacity="0.94" filter="url(#tshadow)">FORWARD DEPLOYED ENGINEER · AI ENGINEER</text>`;
 
-  const metaRows = [];
-  metaRows.push(
-    `<line x1="${num(mobile ? innerL + innerW * 0.485 : cx)}" y1="${num(metaTopY - 10)}" x2="${num(mobile ? innerL + innerW * 0.485 : cx)}" y2="${num(metaTopY + metaStepY * 2 + 5)}" stroke="${ink.divider}" stroke-width="1"/>`
-  );
-
-  const mobileLeft = [
-    { icon: 'role', text: 'Role: FDE & AI Eng' },
-    { icon: 'stack', text: 'Stack: Python · Rust · TS' },
-    { icon: 'focus', text: 'Focus: AI, CV & LLM' }
-  ];
-  const mobileRight = [
-    { icon: 'location', text: 'Base: Tangerang, ID' },
-    { icon: 'school', text: 'B.Sc. Informatics, UNPAM' },
-    { icon: 'status', text: 'Open to Internships' }
-  ];
-  const leftList = mobile ? mobileLeft : profile.status.left;
-  const rightList = mobile ? mobileRight : profile.status.right;
-
-  for (let i = 0; i < 3; i++) {
-    const ry = metaTopY + i * metaStepY;
-    const leftItem = leftList[i];
-    const rightItem = rightList[i];
-    if (leftItem) {
-      metaRows.push(
-        renderIcon(ICONS[leftItem.icon], col1X, ry - iconSz + 2, iconSz, ink.accent),
-        `<text x="${num(col1X + iconSz + 7)}" y="${num(ry)}" font-family="${FONT_MONO}" font-size="${metaFontSz}" fill="${ink.text}">${esc(leftItem.text)}</text>`
-      );
-    }
-    if (rightItem) {
-      metaRows.push(
-        renderIcon(ICONS[rightItem.icon], col2X, ry - iconSz + 2, iconSz, ink.accent),
-        `<text x="${num(col2X + iconSz + 7)}" y="${num(ry)}" font-family="${FONT_MONO}" font-size="${metaFontSz}" fill="${ink.text}">${esc(rightItem.text)}</text>`
-      );
-    }
-  }
-
-  // Bottom Dispatch strip
-  const dispH = mobile ? 38 : 38;
-  const dispY = pad + ch - dispH - (mobile ? 14 : 16);
-  const blkW = mobile ? 36 : 38;
-  const mobileDispatch = [
-    'FDE & AI Engineer — models from notebooks to prod.',
-    'Yggdrasil SSH · Tomasick 95.26% CV · COSTKU NLP.',
-    'Open to FDE, AI Eng & Backend internships.'
-  ];
-  const dispLines = mobile ? mobileDispatch : profile.dispatch;
-  const twX = innerL + blkW + (mobile ? 18 : 22);
-  const twMaxW = innerR - twX - 18;
-  const tw = typewriterMask(dispLines, {
-    x: twX,
-    y: dispY + dispH / 2 + 3.5,
-    maxW: twMaxW,
-    fontSize: mobile ? 9.0 : 10.5,
+  // Bottom translucent hairline Dispatch typewriter strip (Safari/Camo-safe <mask>)
+  const barH = mobile ? 52 : 46;
+  const barY = r.y + r.h - barH;
+  const dispX = r.x + pad + 18;
+  const dispMaxW = r.w - pad * 2 - 28;
+  const dispatchLines = mobile
+    ? [
+        'FDE & AI Engineer — models to production.',
+        'Yggdrasil SSH, Tomasick 95.26%, COSTKU.',
+        'Open to FDE, AI, SWE & Backend roles.'
+      ]
+    : [
+        'Forward Deployed & AI Engineer enthusiast — taking models out of notebooks into production.',
+        'Shipping Yggdrasil SSH, Tomasick 95.26% mAP50 Edge CV, COSTKU NLP & Avalanche Fuji dApps.',
+        'Open to FDE, AI Engineering, Software Engineering & Backend internships — reach out below.'
+      ];
+  const tw = typewriterMask(dispatchLines, {
+    x: dispX,
+    y: barY + (mobile ? 33 : 28),
+    maxW: dispMaxW,
+    fontSize: mobile ? 9.5 : 10.5,
     ink,
     id: 'hero-tw',
     cycleSec: 15
   });
 
-  const dispatchStrip = [
-    `<rect x="${num(innerL)}" y="${num(dispY)}" width="${num(innerW)}" height="${num(dispH)}" fill="${ink.panelBg}" stroke="${ink.frame}" stroke-width="1"/>`,
-    `<rect x="${num(innerL)}" y="${num(dispY)}" width="${num(blkW)}" height="${num(dispH)}" fill="${ink.block}"/>`,
-    renderIcon(
-      ICONS.terminal,
-      innerL + (blkW - 16) / 2,
-      dispY + (dispH - 16) / 2,
-      16,
-      ink.blockInk
-    ),
-    `<text x="${num(innerL + blkW + 8)}" y="${num(dispY + dispH / 2 + 3.5)}" font-family="${FONT_MONO}" font-size="${mobile ? 9.5 : 11}" font-weight="700" fill="${ink.accent}">&gt;</text>`,
+  const dispatchBar = [
+    `<rect x="${num(r.x + 1)}" y="${num(barY)}" width="${num(r.w - 2)}" height="${num(barH - 1)}" fill="rgba(7,11,28,0.62)"/>`,
+    `<line x1="${num(r.x)}" y1="${num(barY)}" x2="${num(r.x + r.w)}" y2="${num(barY)}" stroke="rgba(247,246,242,0.24)" stroke-width="1"/>`,
+    `<rect x="${num(r.x + pad)}" y="${num(barY + (mobile ? 25 : 20))}" width="6" height="6" fill="#E8B49A" class="anim-pulse"/>`,
     tw.markup,
-    `<rect x="${num(innerR - 12)}" y="${num(dispY + dispH / 2 - 6)}" width="6" height="12" fill="${ink.accent}" class="anim-cursor"/>`
+    `<rect x="${num(r.x + r.w - pad - 6)}" y="${num(barY + (mobile ? 22 : 17))}" width="5" height="12" fill="#5AB9FC" class="anim-cursor"/>`
   ].join('');
 
   return svgDoc({
     w: W,
     h: H,
-    label: `${profile.name} — ${profile.headline}`,
-    fonts: ['geist', 'serif', 'mono'],
-    defs: bg.defs + scan.defs + gh.defs + tw.defs,
-    body: bg.markup + scan.markup + topBar + displayBlock + metaRows.join('') + dispatchStrip
+    label: `${profile.name} — Forward Deployed Engineer & AI Engineer`,
+    fonts: ['serif', 'mono'],
+    defs: pl.defs + sc.defs + tw.defs,
+    body: pl.markup + sc.markup + topLeft + topPill + heroTitle + roleLine + dispatchBar
   });
 }
 
 // ============================================================================
-// 2. SECTION HEADERS
-// ============================================================================
-function renderSectionHeader(indexStr, title, tag, theme, mobile) {
-  const ink = palette(theme);
-  const { W } = frame(mobile);
-  const H = mobile ? 36 : 40;
-  const x0 = mobile ? 5 : 6;
-  const xEnd = W - (mobile ? 9 : 11);
-  const cy = H / 2;
-
-  const badgeW = mobile ? 34 : 38;
-  const badgeH = mobile ? 20 : 22;
-  const titleX = x0 + badgeW + 10;
-  const titleFs = mobile ? 13.5 : 15;
-  const estUnits = Array.from(title).reduce((acc, ch) => {
-    if (/[mwMW]/.test(ch)) return acc + 0.88;
-    if (/[ilI1ftjr ]/.test(ch)) return acc + 0.36;
-    if (/[A-Z]/.test(ch)) return acc + 0.70;
-    return acc + 0.58;
-  }, 0);
-  const titleW = Math.round(estUnits * titleFs) + 16;
-  const railStart = titleX + titleW;
-  const tagW = mobile ? 0 : Math.round(tag.length * 6.8) + 16;
-  const railEnd = xEnd - tagW;
-
-  const body = [
-    `<rect x="${num(x0 + 2)}" y="${num(cy - badgeH / 2 + 2)}" width="${num(badgeW)}" height="${num(badgeH)}" fill="${ink.shadow}"/>`,
-    `<rect x="${num(x0)}" y="${num(cy - badgeH / 2)}" width="${num(badgeW)}" height="${num(badgeH)}" fill="${ink.block}"/>`,
-    `<text x="${num(x0 + badgeW / 2)}" y="${num(cy + 3.5)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="${mobile ? 9.5 : 10.5}" font-weight="700" fill="${ink.blockInk}">${esc(indexStr)}</text>`,
-    `<text x="${num(titleX)}" y="${num(cy + 4.5)}" font-family="${FONT_SANS}" font-size="${num(titleFs)}" font-weight="700" letter-spacing="-0.01em" fill="${ink.strong}">${esc(title)}</text>`,
-    rail(ink, cy, railStart, railEnd),
-    !mobile
-      ? `<text x="${num(xEnd)}" y="${num(cy + 3.5)}" text-anchor="end" font-family="${FONT_MONO}" font-size="9.5" font-weight="600" letter-spacing="0.12em" fill="${ink.muted}">${esc(tag)}</text>`
-      : ''
-  ].join('');
-
-  return svgDoc({
-    w: W,
-    h: H,
-    label: `Section ${indexStr}: ${title}`,
-    fonts: ['geist', 'mono'],
-    body
-  });
-}
-
-// ============================================================================
-// 3. LOADOUT CARD (30 items + SMIL traveling selection frame + specialties)
-// ============================================================================
-function renderLoadout(theme, mobile) {
-  const ink = palette(theme);
-  const { W, s } = frame(mobile);
-  const pad = mobile ? 5 : 6;
-  const cw = W - pad * 2 - s;
-  const innerL = pad + (mobile ? 13 : 20);
-  const innerR = pad + cw - (mobile ? 13 : 20);
-  const innerW = innerR - innerL;
-
-  const cols = mobile ? 4 : 6;
-  const gapX = mobile ? 8 : 12;
-  const tileW = (innerW - gapX * (cols - 1)) / cols;
-  const tileH = mobile ? 48 : 54;
-  const gapY = mobile ? 8 : 10;
-  const iconSz = mobile ? 18 : 22;
-
-  const totalItems = profile.loadout.categories.reduce((acc, c) => acc + c.items.length, 0);
-
-  let curY = pad + (mobile ? 46 : 52);
-  const catBlocks = [];
-  const tileCoords = [];
-
-  for (const cat of profile.loadout.categories) {
-    catBlocks.push(
-      `<rect x="${num(innerL)}" y="${num(curY + 4)}" width="4" height="8" fill="${ink.accent}"/>`,
-      `<text x="${num(innerL + 10)}" y="${num(curY + 11.5)}" font-family="${FONT_MONO}" font-size="${mobile ? 8.5 : 9.5}" font-weight="700" letter-spacing="0.12em" fill="${ink.muted}">${esc(cat.title)}</text>`,
-      `<line x1="${num(innerL + cat.title.length * (mobile ? 6.2 : 7) + 18)}" y1="${num(curY + 8)}" x2="${num(innerR)}" y2="${num(curY + 8)}" stroke="${ink.divider}" stroke-width="1"/>`
-    );
-    curY += mobile ? 18 : 20;
-
-    const rows = Math.ceil(cat.items.length / cols);
-    for (let idx = 0; idx < cat.items.length; idx++) {
-      const item = cat.items[idx];
-      const r = Math.floor(idx / cols);
-      const c = idx % cols;
-      const tx = innerL + c * (tileW + gapX);
-      const ty = curY + r * (tileH + gapY);
-      tileCoords.push({ x: tx, y: ty });
-
-      const iconObj = ICONS[item.icon];
-      catBlocks.push(
-        `<rect x="${num(tx)}" y="${num(ty)}" width="${num(tileW)}" height="${num(tileH)}" fill="${ink.tileBg}" stroke="${ink.tileBorder}" stroke-width="1"/>`,
-        renderIcon(iconObj, tx + (tileW - iconSz) / 2, ty + (mobile ? 7 : 8), iconSz, ink.strong),
-        `<text x="${num(tx + tileW / 2)}" y="${num(ty + tileH - (mobile ? 8 : 9))}" text-anchor="middle" font-family="${FONT_MONO}" font-size="${mobile ? 8.2 : 9.5}" fill="${ink.text}">${esc(item.label)}</text>`
-      );
-    }
-
-    curY += rows * tileH + (rows - 1) * gapY + (mobile ? 12 : 14);
-  }
-
-  // Specialties bar
-  const specRailY = curY;
-  curY += mobile ? 12 : 14;
-  const specParts = [rail(ink, specRailY, innerL, innerR)];
-
-  const specs = profile.loadout.specialties;
-  if (mobile) {
-    specParts.push(
-      `<text x="${num(innerL)}" y="${num(curY + 8)}" font-family="${FONT_MONO}" font-size="8.5" font-weight="700" letter-spacing="0.12em" fill="${ink.muted}">SPECIALTIES</text>`
-    );
-    curY += 15;
-    const pillW = (innerW - 8) / 2;
-    const pillH = 24;
-    for (let i = 0; i < specs.length; i++) {
-      const r = Math.floor(i / 2);
-      const c = i % 2;
-      const px = innerL + c * (pillW + 8);
-      const py = curY + r * (pillH + 6);
-      specParts.push(
-        `<rect x="${num(px)}" y="${num(py)}" width="${num(pillW)}" height="${num(pillH)}" fill="${ink.pillBg}" stroke="${ink.pillBorder}" stroke-width="1"/>`,
-        `<text x="${num(px + pillW / 2)}" y="${num(py + 15)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="8.2" font-weight="600" letter-spacing="0.05em" fill="${ink.strong}">${esc(specs[i])}</text>`
-      );
-    }
-    curY += 2 * pillH + 6 + 14;
-  } else {
-    const labelW = 92;
-    const pillGap = 8;
-    const pillW = (innerW - labelW - pillGap * (specs.length - 1)) / specs.length;
-    const pillH = 26;
-    specParts.push(
-      `<text x="${num(innerL)}" y="${num(curY + 16)}" font-family="${FONT_MONO}" font-size="9.5" font-weight="700" letter-spacing="0.12em" fill="${ink.muted}">SPECIALTIES</text>`
-    );
-    for (let i = 0; i < specs.length; i++) {
-      const px = innerL + labelW + i * (pillW + pillGap);
-      specParts.push(
-        `<rect x="${num(px)}" y="${num(curY)}" width="${num(pillW)}" height="${num(pillH)}" fill="${ink.pillBg}" stroke="${ink.pillBorder}" stroke-width="1"/>`,
-        `<text x="${num(px + pillW / 2)}" y="${num(curY + 16)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="8.8" font-weight="600" letter-spacing="0.06em" fill="${ink.strong}">${esc(specs[i])}</text>`
-      );
-    }
-    curY += pillH + 16;
-  }
-
-  const ch = curY - pad;
-  const H = ch + pad * 2 + s;
-
-  const ditherUri = cardDitherPlate(
-    theme,
-    mobile ? 140 : 220,
-    mobile ? 180 : 140,
-    'card'
-  );
-  const bg = plate(ink, { x: pad, y: pad, w: cw, h: ch }, ditherUri, {
-    s,
-    id: 'loadout-plate',
-    scrim: true,
-    scrimInset: mobile ? 7 : 10
-  });
-
-  const headerY = pad + (mobile ? 22 : 26);
-  const headerBar = [
-    `<rect x="${num(innerL)}" y="${num(headerY - 7.5)}" width="8" height="8" fill="${ink.accent}"/>`,
-    `<text x="${num(innerL + 14)}" y="${num(headerY)}" font-family="${FONT_MONO}" font-size="${mobile ? 8.5 : 10}" font-weight="700" letter-spacing="0.10em" fill="${ink.strong}">INVENTORY — ${totalItems} ITEMS EQUIPPED</text>`,
-    `<text x="${num(innerR)}" y="${num(headerY)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${mobile ? 8 : 9.5}" letter-spacing="0.08em" fill="${ink.muted}">${mobile ? '4 GROUPS' : '4 CATEGORIES · PRODUCTION STACK'}</text>`,
-    rail(ink, headerY + 13, innerL, innerR)
-  ].join('');
-
-  // SMIL traveling selection frame stepping smoothly across all 30 tiles
-  const xVals = tileCoords.map((p) => num(p.x)).join(';');
-  const yVals = tileCoords.map((p) => num(p.y)).join(';');
-  const firstTile = tileCoords[0] || { x: innerL, y: pad + 60 };
-  const cursorFrame = [
-    `<g class="anim-scan">`,
-    `<rect x="${num(firstTile.x)}" y="${num(firstTile.y)}" width="${num(tileW)}" height="${num(tileH)}" fill="none" stroke="${ink.accent}" stroke-width="1.75">`,
-    `<animate attributeName="x" values="${xVals}" calcMode="discrete" dur="24s" repeatCount="indefinite"/>`,
-    `<animate attributeName="y" values="${yVals}" calcMode="discrete" dur="24s" repeatCount="indefinite"/>`,
-    `</rect>`,
-    `<rect x="${num(firstTile.x)}" y="${num(firstTile.y)}" width="5" height="5" fill="${ink.ember}">`,
-    `<animate attributeName="x" values="${xVals}" calcMode="discrete" dur="24s" repeatCount="indefinite"/>`,
-    `<animate attributeName="y" values="${yVals}" calcMode="discrete" dur="24s" repeatCount="indefinite"/>`,
-    `</rect>`,
-    `</g>`
-  ].join('');
-
-  return svgDoc({
-    w: W,
-    h: H,
-    label: `Loadout — ${totalItems} technical items equipped`,
-    fonts: ['geist', 'mono'],
-    defs: bg.defs,
-    body: bg.markup + headerBar + catBlocks.join('') + cursorFrame + specParts.join('')
-  });
-}
-
-// ============================================================================
-// 4. COMMS CARDS (188x64 each)
-// ============================================================================
-function renderCommCard(comm, theme) {
-  const ink = palette(theme);
-  const W = 188;
-  const H = 64;
-  const s = 3;
-  const rect = { x: 2, y: 2, w: W - 4 - s, h: H - 4 - s };
-
-  const ditherUri = cardDitherPlate(theme, 96, 36, 'comm');
-  const bg = plate(ink, rect, ditherUri, {
-    s,
-    id: `comm-${comm.key}`,
-    scrim: true,
-    scrimInset: 4,
-    borderWidth: 1.25
-  });
-
-  const blkW = 46;
-  const textX = rect.x + blkW + 10;
-  const displayFontSize = comm.display.length > 22 ? 8.3 : comm.display.length > 17 ? 9.2 : 10.2;
-  const displayText = truncate(comm.display, 28);
-
-  const body = [
-    bg.markup,
-    `<rect x="${num(rect.x)}" y="${num(rect.y)}" width="${num(blkW)}" height="${num(rect.h)}" fill="${ink.block}"/>`,
-    renderIcon(
-      ICONS[comm.icon],
-      rect.x + (blkW - 20) / 2,
-      rect.y + (rect.h - 20) / 2,
-      20,
-      ink.blockInk
-    ),
-    `<text x="${num(textX)}" y="${num(rect.y + 21)}" font-family="${FONT_MONO}" font-size="9" font-weight="700" letter-spacing="0.10em" fill="${ink.accent}">${esc(comm.label)}</text>`,
-    renderIcon(ICONS.arrow, rect.x + rect.w - 18, rect.y + 10, 11, ink.muted),
-    `<text x="${num(textX)}" y="${num(rect.y + 42)}" font-family="${FONT_SANS}" font-size="${num(displayFontSize)}" font-weight="600" fill="${ink.strong}">${esc(displayText)}</text>`
-  ].join('');
-
-  return svgDoc({
-    w: W,
-    h: H,
-    label: `${comm.label}: ${comm.display}`,
-    fonts: ['geist', 'mono'],
-    defs: bg.defs,
-    body
-  });
-}
-
-// ============================================================================
-// 5. FOOTER CARD (Rising Horizon 8x8 Bayer dither)
-// ============================================================================
-function renderFooter(theme, mobile) {
-  const ink = palette(theme);
-  const { W, s } = frame(mobile);
-  const pad = mobile ? 5 : 6;
-  const cw = W - pad * 2 - s;
-  const ch = mobile ? 116 : 120;
-  const H = ch + pad * 2 + s;
-  const cx = pad + cw / 2;
-
-  const horizonUri = horizonDitherPlate(theme, mobile ? 160 : 240, 64);
-  const bg = plate(ink, { x: pad, y: pad, w: cw, h: ch }, horizonUri, {
-    s,
-    id: 'footer-plate',
-    scrim: false,
-    borderWidth: 1.25
-  });
-
-  // Calm center label pill so horizon glow stays vivid while typography keeps >= 7:1 contrast
-  const pillW = mobile ? cw - 28 : 540;
-  const pillH = mobile ? 48 : 50;
-  const pillX = cx - pillW / 2;
-  const pillY = pad + (mobile ? 22 : 24);
-  const pillFill = theme === 'light' ? 'rgba(237,230,215,0.88)' : 'rgba(8,16,48,0.84)';
-
-  const innerL = pad + (mobile ? 14 : 20);
-  const innerR = pad + cw - (mobile ? 14 : 20);
-  const footY = pad + ch - 13;
-
-  const subText = mobile
-    ? 'RAIHAN MEILANO · FDE & AI ENG · UNPAM'
-    : profile.footer.subtitle;
-
-  const body = [
-    bg.markup,
-    `<rect x="${num(pillX)}" y="${num(pillY)}" width="${num(pillW)}" height="${num(pillH)}" fill="${pillFill}" stroke="${ink.frame}" stroke-width="1"/>`,
-    `<text x="${num(cx)}" y="${num(pillY + 21)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="${mobile ? 11.5 : 13}" font-weight="700" letter-spacing="0.18em" fill="${ink.strong}">${esc(profile.footer.title)}</text>`,
-    `<text x="${num(cx)}" y="${num(pillY + 38)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="${mobile ? 8.0 : 9.5}" letter-spacing="0.08em" fill="${ink.text}">${esc(subText)}</text>`,
-    `<rect x="${num(innerL)}" y="${num(footY - 7)}" width="5" height="5" fill="${ink.accent}"/>`,
-    `<text x="${num(innerL + 10)}" y="${num(footY)}" font-family="${FONT_MONO}" font-size="8.5" font-weight="600" letter-spacing="0.12em" fill="${ink.strong}">${esc(profile.footer.left)}</text>`,
-    `<text x="${num(innerR - 10)}" y="${num(footY)}" text-anchor="end" font-family="${FONT_MONO}" font-size="8.5" font-weight="600" letter-spacing="0.12em" fill="${ink.strong}">${esc(profile.footer.right)}</text>`,
-    `<rect x="${num(innerR - 5)}" y="${num(footY - 7)}" width="5" height="5" fill="${ink.ember}"/>`
-  ].join('');
-
-  return svgDoc({
-    w: W,
-    h: H,
-    label: `${profile.footer.title} — ${profile.footer.subtitle}`,
-    fonts: ['mono'],
-    defs: bg.defs,
-    body
-  });
-}
-
-// ============================================================================
-// 6. RECORD CARD (Live: Bayer portrait + bio + latest public commit)
+// 2. DOSSIER / ABOUT CARD (LIVE) — Exact match to Screenshot 2 (cc14.jpg)
+//    Full-bleed ABOUT_MOOD (#081358 + #584640) FBM Bayer + Swiss Ruler + colored words
 // ============================================================================
 function renderRecord(theme, mobile) {
   const ink = palette(theme);
-  const { W, s } = frame(mobile);
-  const pad = mobile ? 5 : 6;
-  const cw = W - pad * 2 - s;
-  const ch = mobile ? 344 : 254;
-  const H = ch + pad * 2 + s;
-  const innerL = pad + (mobile ? 13 : 20);
-  const innerR = pad + cw - (mobile ? 13 : 20);
-  const innerW = innerR - innerL;
+  const { W, pad } = frame(mobile);
+  const H = mobile ? 430 : 320;
+  const r = { x: 2, y: 2, w: W - (theme === 'light' ? 7 : 4), h: H - (theme === 'light' ? 7 : 4) };
 
-  const ditherUri = cardDitherPlate(
-    theme,
-    mobile ? 150 : 240,
-    mobile ? 140 : 96,
-    'record'
-  );
-  const portraitUri = portraitDitherPlate(theme, PORTRAIT_LUMA);
-
-  const bg = plate(ink, { x: pad, y: pad, w: cw, h: ch }, ditherUri, {
-    s,
-    id: 'record-plate',
-    scrim: true,
-    scrimInset: mobile ? 7 : 10
+  const bg = fbmBayerPlate('about', mobile ? 140 : 260, mobile ? 150 : 108, {
+    seed: theme === 'light' ? 1.55 : 1.2
   });
+  const pl = ditherPlate(ink, r, bg, { id: 'rec-pl', radius: 2 });
+  const sc = scanBeam(ink, r, { dur: '10s', begin: '1.2s', id: 'rec-sc' });
 
-  const headerY = pad + (mobile ? 22 : 25);
-  const headerBar = [
-    `<rect x="${num(innerL)}" y="${num(headerY - 7.5)}" width="8" height="8" fill="${ink.accent}"/>`,
-    `<text x="${num(innerL + 14)}" y="${num(headerY)}" font-family="${FONT_MONO}" font-size="${mobile ? 8.5 : 10}" font-weight="700" letter-spacing="0.10em" fill="${ink.strong}">DOSSIER // UNIT ${esc(profile.unit)}</text>`,
-    `<text x="${num(innerR)}" y="${num(headerY)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${mobile ? 8 : 9.5}" letter-spacing="0.08em" fill="${ink.muted}">${mobile ? 'LIVE' : 'LIVE TELEMETRY'}</text>`,
-    rail(ink, headerY + 12, innerL, innerR)
+  const portraitUri = portraitDitherPlate(theme, PORTRAIT_LUMA);
+  const lc = ACTIVITY.latestCommit || {};
+  const commitRepo = lc.repo || 'roxymayford';
+  const commitSha = lc.sha || 'HEAD';
+  const commitMsg = truncate(lc.message || 'Active development on main', mobile ? 40 : 58);
+  const commitDate = isoDateOnly(lc.date || ACTIVITY.fetched);
+
+  const innerX = r.x + pad;
+  const innerW = r.w - pad * 2;
+
+  // Top bar + Swiss Ruler (exact match to AboutSection.tsx)
+  const topBar = [
+    `<text x="${num(innerX)}" y="${num(r.y + 26)}" font-family="${FONT_MONO}" font-size="${mobile ? 9.5 : 10.5}" letter-spacing="0.14em" fill="#F7F6F2" filter="url(#tshadow)">01 / DOSSIER</text>`,
+    `<text x="${num(r.x + r.w - pad)}" y="${num(r.y + 26)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${mobile ? 9 : 10.5}" letter-spacing="0.06em" fill="rgba(247,246,242,0.85)" filter="url(#tshadow)">${mobile ? 'Raihan Meilano' : profile.fullName}</text>`,
+    swissRuler(ink, innerX, r.y + 56, innerW, {
+      progress: 0.22,
+      readout: '01 / 06 · DOSSIER',
+      ticks: mobile ? 32 : 56
+    })
   ].join('');
 
-  const commit = ACTIVITY.latestCommit || {
-    repo: 'roxymayford',
-    sha: '0000000',
-    message: 'chore: telemetry snapshot',
-    date: ACTIVITY.fetched
-  };
-  const commitDate = isoDateOnly(commit.date);
-
-  function portraitFrame(px, py, size, captionText) {
-    const ret = 8;
-    const clipId = 'portrait-clip';
-    const defs = `<clipPath id="${clipId}"><rect x="${num(px + 3)}" y="${num(py + 3)}" width="${num(size - 6)}" height="${num(size - 6)}"/></clipPath>`;
-    const markup = [
-      `<rect x="${num(px + 3)}" y="${num(py + 3)}" width="${num(size)}" height="${num(size)}" fill="${ink.shadow}"/>`,
-      `<rect x="${num(px)}" y="${num(py)}" width="${num(size)}" height="${num(size)}" fill="${ink.paper}" stroke="${ink.outline}" stroke-width="1.25"/>`,
-      `<g clip-path="url(#${clipId})">`,
-      `<image href="${portraitUri}" x="${num(px + 3)}" y="${num(py + 3)}" width="${num(size - 6)}" height="${num(size - 6)}" preserveAspectRatio="xMidYMid slice" style="image-rendering:pixelated"/>`,
-      `</g>`,
-      // Swiss corner reticles
-      `<path d="M${num(px - 3)},${num(py + ret)} L${num(px - 3)},${num(py - 3)} L${num(px + ret)},${num(py - 3)}" fill="none" stroke="${ink.accent}" stroke-width="1.5"/>`,
-      `<path d="M${num(px + size - ret)},${num(py - 3)} L${num(px + size + 3)},${num(py - 3)} L${num(px + size + 3)},${num(py + ret)}" fill="none" stroke="${ink.accent}" stroke-width="1.5"/>`,
-      `<path d="M${num(px - 3)},${num(py + size - ret)} L${num(px - 3)},${num(py + size + 3)} L${num(px + ret)},${num(py + size + 3)}" fill="none" stroke="${ink.accent}" stroke-width="1.5"/>`,
-      `<path d="M${num(px + size - ret)},${num(py + size + 3)} L${num(px + size + 3)},${num(py + size + 3)} L${num(px + size + 3)},${num(py + size - ret)}" fill="none" stroke="${ink.accent}" stroke-width="1.5"/>`,
-      `<text x="${num(px + size / 2)}" y="${num(py + size + 16)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="${mobile ? 7.8 : 8.5}" letter-spacing="0.08em" fill="${ink.muted}">${esc(captionText)}</text>`
-    ].join('');
-    return { defs, markup };
-  }
-
-  let contentDefs = '';
-  let contentMarkup = '';
-
+  let content = '';
   if (mobile) {
-    const pSize = 112;
-    const px = innerR - pSize;
-    const py = pad + 48;
-    const pf = portraitFrame(px, py, pSize, 'FIG. 01 — RAIHAN');
-    contentDefs += pf.defs;
-
-    const bioLines = wrapWords(profile.dossier.bio, 31);
-    const bioSvg = bioLines
-      .slice(0, 6)
-      .map(
-        (line, i) =>
-          `<text x="${num(innerL)}" y="${num(py + 14 + i * 17)}" font-family="${FONT_SANS}" font-size="11.2" fill="${ink.strong}">${esc(line)}</text>`
-      )
-      .join('');
-
-    const boxY = py + pSize + 28;
-    const boxH = 82;
-    const repoLabel = truncate(commit.repo, 26);
-    const msgLines = wrapWords(truncate(commit.message, 84), 46).slice(0, 2);
-
-    const commitBox = [
-      `<rect x="${num(innerL)}" y="${num(boxY)}" width="${num(innerW)}" height="${num(boxH)}" fill="${ink.panelBg}" stroke="${ink.frame}" stroke-width="1"/>`,
-      `<rect x="${num(innerL)}" y="${num(boxY)}" width="3" height="${num(boxH)}" fill="${ink.accent}"/>`,
-      `<text x="${num(innerL + 11)}" y="${num(boxY + 17)}" font-family="${FONT_MONO}" font-size="8.2" font-weight="700" letter-spacing="0.10em" fill="${ink.accent}">LATEST PUBLIC COMMIT</text>`,
-      `<text x="${num(innerR - 10)}" y="${num(boxY + 17)}" text-anchor="end" font-family="${FONT_MONO}" font-size="8.2" fill="${ink.muted}">${esc(commitDate)}</text>`,
-      `<text x="${num(innerL + 11)}" y="${num(boxY + 36)}" font-family="${FONT_MONO}" font-size="10" font-weight="700" fill="${ink.strong}">${esc(repoLabel)}</text>`,
-      `<rect x="${num(innerR - 64)}" y="${num(boxY + 24)}" width="54" height="16" fill="${ink.pillBg}" stroke="${ink.pillBorder}" stroke-width="1"/>`,
-      `<text x="${num(innerR - 37)}" y="${num(boxY + 35)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="8.5" font-weight="600" fill="${ink.accent}">${esc(commit.sha)}</text>`,
-      ...msgLines.map(
-        (line, i) =>
-          `<text x="${num(innerL + 11)}" y="${num(boxY + 54 + i * 14)}" font-family="${FONT_MONO}" font-size="8.8" fill="${ink.text}">${esc(line)}</text>`
-      )
+    // Portrait top-right, statement top-left
+    const pW = 92;
+    const pH = 104;
+    const pX = r.x + r.w - pad - pW;
+    const pY = r.y + 84;
+    const portrait = [
+      `<rect x="${num(pX)}" y="${num(pY)}" width="${num(pW)}" height="${num(pH)}" rx="2" fill="#081134" stroke="rgba(247,246,242,0.34)" stroke-width="1"/>`,
+      `<image href="${portraitUri}" x="${num(pX + 1)}" y="${num(pY + 1)}" width="${num(pW - 2)}" height="${num(pH - 2)}" preserveAspectRatio="xMidYMid slice"/>`
     ].join('');
 
-    const statusY = boxY + boxH + 14;
-    const statusBar = [
-      `<rect x="${num(innerL)}" y="${num(statusY)}" width="${num(innerW)}" height="28" fill="${ink.panelBg}" stroke="${ink.frame}" stroke-width="1"/>`,
-      `<circle cx="${num(innerL + 14)}" cy="${num(statusY + 14)}" r="3.5" fill="${ink.ember}" class="anim-pulse"/>`,
-      `<text x="${num(innerL + 25)}" y="${num(statusY + 17.5)}" font-family="${FONT_MONO}" font-size="8.6" font-weight="600" letter-spacing="0.06em" fill="${ink.strong}">STATUS: ONLINE · OPEN TO INTERNSHIPS</text>`
+    const stmt = [
+      `<g filter="url(#tshadow)" font-family="${FONT_SANS}" font-size="18" font-weight="400" letter-spacing="-0.03em">`,
+      `<text x="${num(innerX)}" y="${num(pY + 18)}" fill="#FFFFFF">Between <tspan fill="#C7E8FF">datasets</tspan></text>`,
+      `<text x="${num(innerX)}" y="${num(pY + 40)}" fill="#FFFFFF">and <tspan fill="#C7E8FF">notebooks.</tspan></text>`,
+      `<text x="${num(innerX)}" y="${num(pY + 62)}" fill="#FFFFFF">Messy data becomes</text>`,
+      `<text x="${num(innerX)}" y="${num(pY + 84)}" fill="#FFFFFF">a <tspan fill="#C7E8FF">pattern,</tspan> then <tspan fill="#FFE5CE">ships.</tspan></text>`,
+      `</g>`
     ].join('');
 
-    contentMarkup = bioSvg + pf.markup + commitBox + statusBar;
+    const bioY = pY + pH + 22;
+    const bio = [
+      `<g filter="url(#tshadow)" font-family="${FONT_SANS}" font-size="11.5" fill="rgba(247,246,242,0.92)">`,
+      `<text x="${num(innerX)}" y="${num(bioY)}">Informatics student at <tspan fill="#C7E8FF">UNPAM</tspan>. <tspan fill="#FFE5CE">Forward Deployed</tspan></text>`,
+      `<text x="${num(innerX)}" y="${num(bioY + 17)}">&amp; <tspan fill="#FFE5CE">AI Engineer</tspan> shipping <tspan fill="#C7E8FF">Edge CV</tspan>, <tspan fill="#C7E8FF">Local LLMs</tspan>,</text>`,
+      `<text x="${num(innerX)}" y="${num(bioY + 34)}"><tspan fill="#C7E8FF">Next.js</tspan>, <tspan fill="#C7E8FF">Flutter</tspan>, and <tspan fill="#C7E8FF">Rust</tspan> systems.</text>`,
+      `</g>`
+    ].join('');
+
+    const rowY = bioY + 52;
+    const rows = [
+      `<line x1="${num(innerX)}" y1="${num(rowY)}" x2="${num(innerX + innerW)}" y2="${num(rowY)}" stroke="rgba(247,246,242,0.24)" stroke-width="1"/>`,
+      `<text x="${num(innerX)}" y="${num(rowY + 18)}" font-family="${FONT_MONO}" font-size="9" letter-spacing="0.1em" fill="rgba(247,246,242,0.78)" filter="url(#tshadow)">LATEST COMMIT</text>`,
+      `<text x="${num(r.x + r.w - pad)}" y="${num(rowY + 18)}" text-anchor="end" font-family="${FONT_MONO}" font-size="9" fill="#C7E8FF" filter="url(#tshadow)">${esc(commitSha)} · ${esc(commitDate)}</text>`,
+      `<text x="${num(innerX)}" y="${num(rowY + 34)}" font-family="${FONT_MONO}" font-size="9.5" font-weight="600" fill="#FFFFFF" filter="url(#tshadow)">${esc(truncate(commitRepo, 30))}</text>`,
+      `<text x="${num(innerX)}" y="${num(rowY + 49)}" font-family="${FONT_MONO}" font-size="9" fill="rgba(247,246,242,0.82)" filter="url(#tshadow)">${esc(commitMsg)}</text>`,
+      `<line x1="${num(innerX)}" y1="${num(rowY + 60)}" x2="${num(innerX + innerW)}" y2="${num(rowY + 60)}" stroke="rgba(247,246,242,0.24)" stroke-width="1"/>`,
+      `<text x="${num(innerX)}" y="${num(rowY + 78)}" font-family="${FONT_MONO}" font-size="9" letter-spacing="0.1em" fill="rgba(247,246,242,0.78)" filter="url(#tshadow)">STATUS</text>`,
+      `<text x="${num(r.x + r.w - pad)}" y="${num(rowY + 78)}" text-anchor="end" font-family="${FONT_MONO}" font-size="9.5" fill="#FFE5CE" filter="url(#tshadow)">Open to FDE &amp; AI Internships</text>`
+    ].join('');
+
+    content = portrait + stmt + bio + rows;
   } else {
-    const pSize = 162;
-    const px = innerR - pSize - 2;
-    const py = pad + 52;
-    const pf = portraitFrame(px, py, pSize, profile.dossier.caption);
-    contentDefs += pf.defs;
+    const pW = 164;
+    const pH = 186;
+    const pX = r.x + r.w - pad - pW;
+    const pY = r.y + 84;
+    const leftW = pX - innerX - 28;
 
-    const leftW = px - innerL - 24;
-    const bioLines = wrapWords(profile.dossier.bio, 64);
-    const bioSvg = bioLines
-      .slice(0, 3)
-      .map(
-        (line, i) =>
-          `<text x="${num(innerL)}" y="${num(py + 18 + i * 21)}" font-family="${FONT_SANS}" font-size="14" font-weight="500" fill="${ink.strong}">${esc(line)}</text>`
-      )
-      .join('');
-
-    const boxY = py + 76;
-    const boxH = 72;
-    const repoLabel = truncate(commit.repo, 38);
-    const msgLabel = truncate(commit.message, 68);
-
-    const commitBox = [
-      `<rect x="${num(innerL)}" y="${num(boxY)}" width="${num(leftW)}" height="${num(boxH)}" fill="${ink.panelBg}" stroke="${ink.frame}" stroke-width="1"/>`,
-      `<rect x="${num(innerL)}" y="${num(boxY)}" width="3" height="${num(boxH)}" fill="${ink.accent}"/>`,
-      `<text x="${num(innerL + 13)}" y="${num(boxY + 19)}" font-family="${FONT_MONO}" font-size="9" font-weight="700" letter-spacing="0.10em" fill="${ink.accent}">LATEST PUBLIC COMMIT</text>`,
-      `<text x="${num(innerL + leftW - 12)}" y="${num(boxY + 19)}" text-anchor="end" font-family="${FONT_MONO}" font-size="9" fill="${ink.muted}">${esc(commitDate)}</text>`,
-      `<text x="${num(innerL + 13)}" y="${num(boxY + 40)}" font-family="${FONT_MONO}" font-size="11" font-weight="700" fill="${ink.strong}">${esc(repoLabel)}</text>`,
-      `<rect x="${num(innerL + leftW - 70)}" y="${num(boxY + 27)}" width="58" height="17" fill="${ink.pillBg}" stroke="${ink.pillBorder}" stroke-width="1"/>`,
-      `<text x="${num(innerL + leftW - 41)}" y="${num(boxY + 39)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="9" font-weight="600" fill="${ink.accent}">${esc(commit.sha)}</text>`,
-      `<text x="${num(innerL + 13)}" y="${num(boxY + 59)}" font-family="${FONT_MONO}" font-size="10" fill="${ink.text}">${esc(msgLabel)}</text>`
+    const portrait = [
+      `<rect x="${num(pX)}" y="${num(pY)}" width="${num(pW)}" height="${num(pH)}" rx="2" fill="#081134" stroke="rgba(247,246,242,0.34)" stroke-width="1"/>`,
+      `<image href="${portraitUri}" x="${num(pX + 1)}" y="${num(pY + 1)}" width="${num(pW - 2)}" height="${num(pH - 2)}" preserveAspectRatio="xMidYMid slice" style="image-rendering:pixelated"/>`,
+      `<rect x="${num(pX + 1)}" y="${num(pY + pH - 22)}" width="${num(pW - 2)}" height="21" fill="rgba(7,11,28,0.82)"/>`,
+      `<text x="${num(pX + pW / 2)}" y="${num(pY + pH - 8)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="8.5" letter-spacing="0.12em" fill="#F7F6F2">FIG. 01 · RAIHAN</text>`
     ].join('');
 
-    const statusY = boxY + boxH + 14;
-    const statusBar = [
-      `<rect x="${num(innerL)}" y="${num(statusY)}" width="${num(leftW)}" height="28" fill="${ink.panelBg}" stroke="${ink.frame}" stroke-width="1"/>`,
-      `<circle cx="${num(innerL + 15)}" cy="${num(statusY + 14)}" r="3.5" fill="${ink.ember}" class="anim-pulse"/>`,
-      `<text x="${num(innerL + 27)}" y="${num(statusY + 17.5)}" font-family="${FONT_MONO}" font-size="9.5" font-weight="600" letter-spacing="0.08em" fill="${ink.strong}">STATUS: ONLINE · OPEN TO FDE &amp; AI INTERNSHIPS</text>`
+    const stmt = [
+      `<g filter="url(#tshadow)" font-family="${FONT_SANS}" font-size="23" font-weight="400" letter-spacing="-0.03em">`,
+      `<text x="${num(innerX)}" y="${num(pY + 20)}" fill="#FFFFFF">Between <tspan fill="#C7E8FF">datasets</tspan> and <tspan fill="#C7E8FF">notebooks.</tspan></text>`,
+      `<text x="${num(innerX)}" y="${num(pY + 48)}" fill="#FFFFFF">Messy data becomes a <tspan fill="#C7E8FF">pattern,</tspan> then <tspan fill="#FFE5CE">ships.</tspan></text>`,
+      `</g>`
     ].join('');
 
-    contentMarkup = bioSvg + commitBox + statusBar + pf.markup;
+    const bio = [
+      `<g filter="url(#tshadow)" font-family="${FONT_SANS}" font-size="12.5" fill="rgba(247,246,242,0.92)">`,
+      `<text x="${num(innerX)}" y="${num(pY + 78)}">Informatics Engineering student at <tspan fill="#C7E8FF">Universitas Pamulang</tspan>. <tspan fill="#FFE5CE">Forward Deployed</tspan> &amp;</text>`,
+      `<text x="${num(innerX)}" y="${num(pY + 97)}"><tspan fill="#FFE5CE">AI Engineer</tspan> enthusiast shipping <tspan fill="#C7E8FF">tabular ML</tspan>, <tspan fill="#C7E8FF">edge CV</tspan>, <tspan fill="#C7E8FF">local LLMs</tspan>, &amp; fullstack apps.</text>`,
+      `</g>`
+    ].join('');
+
+    // Open Swiss hairline spec rows matching AboutSection.tsx
+    const rowY = pY + 114;
+    const rows = [
+      `<line x1="${num(innerX)}" y1="${num(rowY)}" x2="${num(innerX + leftW)}" y2="${num(rowY)}" stroke="rgba(247,246,242,0.24)" stroke-width="1"/>`,
+      `<text x="${num(innerX)}" y="${num(rowY + 19)}" font-family="${FONT_MONO}" font-size="9.5" letter-spacing="0.1em" fill="rgba(247,246,242,0.78)" filter="url(#tshadow)">LATEST COMMIT</text>`,
+      `<text x="${num(innerX + leftW)}" y="${num(rowY + 19)}" text-anchor="end" font-family="${FONT_MONO}" font-size="9.5" fill="#C7E8FF" filter="url(#tshadow)">${esc(commitRepo)} · ${esc(commitSha)} · ${esc(commitDate)}</text>`,
+      `<text x="${num(innerX)}" y="${num(rowY + 36)}" font-family="${FONT_MONO}" font-size="10" fill="rgba(247,246,242,0.88)" filter="url(#tshadow)">${esc(commitMsg)}</text>`,
+      `<line x1="${num(innerX)}" y1="${num(rowY + 48)}" x2="${num(innerX + leftW)}" y2="${num(rowY + 48)}" stroke="rgba(247,246,242,0.24)" stroke-width="1"/>`,
+      `<text x="${num(innerX)}" y="${num(rowY + 67)}" font-family="${FONT_MONO}" font-size="9.5" letter-spacing="0.1em" fill="rgba(247,246,242,0.78)" filter="url(#tshadow)">INTERNSHIP STATUS</text>`,
+      `<text x="${num(innerX + leftW)}" y="${num(rowY + 67)}" text-anchor="end" font-family="${FONT_MONO}" font-size="10" fill="#FFE5CE" filter="url(#tshadow)">Open to FDE · AI Engineer · SWE · Backend</text>`,
+      `<line x1="${num(innerX)}" y1="${num(rowY + 78)}" x2="${num(innerX + leftW)}" y2="${num(rowY + 78)}" stroke="rgba(247,246,242,0.24)" stroke-width="1"/>`
+    ].join('');
+
+    content = portrait + stmt + bio + rows;
   }
 
   return svgDoc({
     w: W,
     h: H,
-    label: `Dossier — ${profile.name} (${profile.handle})`,
+    label: `Dossier: ${profile.fullName} — Latest commit ${commitRepo}@${commitSha}`,
     fonts: ['geist', 'mono'],
-    defs: bg.defs + contentDefs,
-    body: bg.markup + headerBar + contentMarkup
+    defs: pl.defs + sc.defs,
+    body: pl.markup + sc.markup + topBar + content
   });
 }
 
 // ============================================================================
-// 7. STATS CARD (Live: 4 hard-shadowed Field Data tiles)
+// 3. FIELD DATA MINI-POSTERS (LIVE) — Echoing porto-new Project Posters (540e.jpg)
+//    4 sharp 2px Bayer posters: Ember Vermilion, Archival Bone, Royal Cobalt, Glacier Sky
 // ============================================================================
 function renderStats(theme, mobile) {
   const ink = palette(theme);
-  const { W, s } = frame(mobile);
-  const pad = mobile ? 5 : 6;
-  const gap = 14;
+  const { W } = frame(mobile);
   const cols = mobile ? 2 : 4;
   const rows = mobile ? 2 : 1;
-  const tileW = (W - pad * 2 - s - gap * (cols - 1)) / cols;
-  const tileH = mobile ? 104 : 114;
-  const H = pad * 2 + rows * tileH + (rows - 1) * gap + s;
+  const gap = mobile ? 10 : 12;
+  const tileH = mobile ? 114 : 118;
+  const padX = 2;
+  const padY = 2;
+  const tileW = (W - padX * 2 - (theme === 'light' ? 3 : 0) - gap * (cols - 1)) / cols;
+  const H = padY * 2 + rows * tileH + (rows - 1) * gap + (theme === 'light' ? 4 : 0);
 
-  const stats = computeActivityStats(ACTIVITY.days);
-  const contribTotal = Number.isFinite(ACTIVITY.total) ? ACTIVITY.total : stats.total;
-  const publicRepos = Number.isFinite(ACTIVITY.publicRepos) ? ACTIVITY.publicRepos : 25;
-
-  const cards = [
+  const items = [
     {
-      code: 'DATA 01',
+      idx: '001',
+      tag: 'SYSTEMS',
       value: profile.statsStatic.apps.value,
       unit: profile.statsStatic.apps.unit,
       caption: profile.statsStatic.apps.caption,
-      dotColor: ink.accent
+      mood: 'emberPoster',
+      bgFill: '#EB6438',
+      inkCol: '#0D090A',
+      mutedCol: 'rgba(13,9,10,0.78)',
+      barBg: '#0D090A',
+      barInk: '#F7F6F2',
+      barAccent: '#EB6438'
     },
     {
-      code: 'DATA 02',
+      idx: '002',
+      tag: 'EDGE CV',
       value: profile.statsStatic.cv.value,
       unit: profile.statsStatic.cv.unit,
       caption: profile.statsStatic.cv.caption,
-      dotColor: ink.ember
+      mood: 'bonePoster',
+      bgFill: '#EDE6D7',
+      inkCol: '#0A0F1E',
+      mutedCol: 'rgba(10,15,30,0.76)',
+      barBg: '#0A0F1E',
+      barInk: '#EDE6D7',
+      barAccent: '#5AB9FC'
     },
     {
-      code: 'DATA 03',
-      value: contribTotal.toLocaleString('en-US'),
+      idx: '003',
+      tag: '12M LOG',
+      value: fmtInt(ACTIVITY.total),
       unit: 'CONTRIBUTIONS',
-      caption: 'ROLLING 12-MONTH LOG',
-      dotColor: ink.accent
+      caption: `${ACTIVITY.activeDays || 0} ACTIVE · ${ACTIVITY.bestStreak || 0}D STREAK`,
+      mood: 'cobaltPoster',
+      bgFill: '#0F25A8',
+      inkCol: '#F7F6F2',
+      mutedCol: 'rgba(247,246,242,0.82)',
+      barBg: '#070B1C',
+      barInk: '#F7F6F2',
+      barAccent: '#E8B49A'
     },
     {
-      code: 'DATA 04',
-      value: `${publicRepos}+`,
+      idx: '004',
+      tag: 'GITHUB',
+      value: `${ACTIVITY.publicRepos || 25}+`,
       unit: 'PUBLIC REPOS',
       caption: 'UNPAM · INFORMATICS',
-      dotColor: ink.ember
+      mood: 'glacierPoster',
+      bgFill: '#9AC5F0',
+      inkCol: '#081442',
+      mutedCol: 'rgba(8,20,66,0.78)',
+      barBg: '#081442',
+      barInk: '#DCEBFF',
+      barAccent: '#9AC5F0'
     }
   ];
 
-  const tileDitherUri = cardDitherPlate(theme, 96, 60, 'tile');
   const defs = [];
   const bodies = [];
 
-  for (let i = 0; i < cards.length; i++) {
-    const item = cards[i];
-    const r = Math.floor(i / cols);
-    const c = i % cols;
-    const x = pad + c * (tileW + gap);
-    const y = pad + r * (tileH + gap);
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const tx = padX + col * (tileW + gap);
+    const ty = padY + row * (tileH + gap);
 
-    const p = plate(ink, { x, y, w: tileW, h: tileH }, tileDitherUri, {
-      s: mobile ? 4 : 4,
-      id: `stat-${i}`,
-      scrim: true,
-      scrimInset: 6
+    const posterBg = fbmBayerPlate(it.mood, 72, 46, { seed: 2.2 + i * 1.4, scale: 1.5 });
+    const pl = ditherPlate(ink, { x: tx, y: ty, w: tileW, h: tileH }, posterBg, {
+      id: `st-${i}`,
+      radius: 2,
+      borderColor: theme === 'light' ? '#07080F' : 'rgba(247,246,242,0.28)'
     });
-    defs.push(p.defs);
+    defs.push(pl.defs);
 
-    const tx = x + 13;
-    const valSize = item.value.length >= 6 ? (mobile ? 26 : 29) : (mobile ? 30 : 33);
+    // Top band + solid inner reading plate + bottom dark spec strip (exact Yggdrasil poster anatomy from 540e.jpg!)
+    const topBandH = 22;
+    const botBandH = 22;
+    const midBoxX = tx + 10;
+    const midBoxY = ty + topBandH + 7;
+    const midBoxW = tileW - 20;
+    const midBoxH = tileH - topBandH - botBandH - 14;
 
     bodies.push(
-      p.markup,
-      `<text x="${num(tx)}" y="${num(y + 21)}" font-family="${FONT_MONO}" font-size="8.5" font-weight="600" letter-spacing="0.12em" fill="${ink.muted}">${esc(item.code)}</text>`,
-      `<rect x="${num(x + tileW - 18)}" y="${num(y + 13)}" width="5" height="5" fill="${item.dotColor}" class="anim-pulse" style="animation-delay:${(i * 0.45).toFixed(2)}s"/>`,
-      `<text x="${num(tx)}" y="${num(y + (mobile ? 58 : 63))}" font-family="${FONT_SANS}" font-size="${valSize}" font-weight="700" letter-spacing="-0.03em" fill="${ink.strong}">${esc(item.value)}</text>`,
-      `<text x="${num(tx)}" y="${num(y + (mobile ? 77 : 83))}" font-family="${FONT_MONO}" font-size="9.5" font-weight="700" letter-spacing="0.08em" fill="${ink.accent}">${esc(item.unit)}</text>`,
-      `<text x="${num(tx)}" y="${num(y + (mobile ? 93 : 100))}" font-family="${FONT_MONO}" font-size="${mobile ? 7.6 : 8.2}" letter-spacing="0.04em" fill="${ink.muted}">${esc(item.caption)}</text>`
+      pl.markup,
+      `<rect x="${num(tx + 1)}" y="${num(ty + 1)}" width="${num(tileW - 2)}" height="${num(topBandH)}" fill="${it.bgFill}"/>`,
+      `<text x="${num(tx + 10)}" y="${num(ty + 15)}" font-family="${FONT_MONO}" font-size="8.5" font-weight="600" letter-spacing="0.1em" fill="${it.inkCol}">${it.idx}</text>`,
+      `<text x="${num(tx + tileW - 10)}" y="${num(ty + 15)}" text-anchor="end" font-family="${FONT_MONO}" font-size="8" letter-spacing="0.1em" fill="${it.mutedCol}">${it.tag}</text>`,
+      `<rect x="${num(midBoxX)}" y="${num(midBoxY)}" width="${num(midBoxW)}" height="${num(midBoxH)}" rx="1.5" fill="${it.bgFill}"/>`,
+      `<text x="${num(midBoxX + midBoxW / 2)}" y="${num(midBoxY + 30)}" text-anchor="middle" font-family="${FONT_SANS}" font-size="${mobile ? 24 : 26}" font-weight="700" letter-spacing="-0.03em" fill="${it.inkCol}">${esc(it.value)}</text>`,
+      `<text x="${num(midBoxX + midBoxW / 2)}" y="${num(midBoxY + 46)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="8.5" font-weight="600" letter-spacing="0.1em" fill="${it.mutedCol}">${esc(it.unit)}</text>`,
+      `<rect x="${num(tx + 1)}" y="${num(ty + tileH - botBandH - 1)}" width="${num(tileW - 2)}" height="${num(botBandH)}" fill="${it.barBg}"/>`,
+      `<text x="${num(tx + 10)}" y="${num(ty + tileH - 8)}" font-family="${FONT_MONO}" font-size="7.5" letter-spacing="0.06em" fill="${it.barInk}">${esc(truncate(it.caption, mobile ? 23 : 24))}</text>`
     );
   }
 
   return svgDoc({
     w: W,
     h: H,
-    label: `Field Data — ${cards.map((c) => `${c.value} ${c.unit}`).join(', ')}`,
+    label: `Field Data: 5 Shipped Apps, 95.26% YOLO26n mAP50, ${fmtInt(ACTIVITY.total)} Contributions, ${ACTIVITY.publicRepos}+ Public Repos`,
     fonts: ['geist', 'mono'],
     defs: defs.join(''),
     body: bodies.join('')
@@ -773,414 +408,583 @@ function renderStats(theme, mobile) {
 }
 
 // ============================================================================
-// 8. LANGUAGES CARD (Live: Bayer-dithered spectrum bar + 2-col/1-col rows)
+// 4. SECTION HEADERS — Slim porto-new Swiss editorial mastheads (exact 803d.jpg style)
+// ============================================================================
+function renderSectionHeader(theme, mobile, { numLabel, title, rightLabel, mood = 'stack', seed = 1.0 }) {
+  const ink = palette(theme);
+  const { W, pad } = frame(mobile);
+  const H = mobile ? 42 : 44;
+  const r = { x: 2, y: 2, w: W - (theme === 'light' ? 7 : 4), h: H - (theme === 'light' ? 7 : 4) };
+
+  const bg = fbmBayerPlate(mood, mobile ? 120 : 220, 18, { seed });
+  const pl = ditherPlate(ink, r, bg, { id: `hd-${numLabel}`, radius: 2 });
+
+  const innerX = r.x + pad;
+  const cy = r.y + r.h / 2 + 4;
+
+  const body = [
+    pl.markup,
+    `<rect x="${num(innerX)}" y="${num(r.y + r.h / 2 - 3.5)}" width="7" height="7" fill="#E8B49A"/>`,
+    `<text x="${num(innerX + 15)}" y="${num(cy)}" font-family="${FONT_MONO}" font-size="${mobile ? 10.5 : 11.5}" font-weight="500" letter-spacing="0.14em" fill="#F7F6F2" filter="url(#tshadow)">${esc(numLabel)} / ${esc(title.toUpperCase())}</text>`,
+    `<text x="${num(r.x + r.w - pad)}" y="${num(cy)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${mobile ? 9 : 10}" letter-spacing="0.12em" fill="#C7E8FF" filter="url(#tshadow)">${esc(rightLabel.toUpperCase())}</text>`
+  ].join('');
+
+  return svgDoc({
+    w: W,
+    h: H,
+    label: `${numLabel} / ${title}`,
+    fonts: ['mono'],
+    defs: pl.defs,
+    body
+  });
+}
+
+// ============================================================================
+// 5. LOADOUT CARD — Full-bleed STACK_MOOD Cobalt FBM Bayer + Swiss Ruler + SMIL selector
+// ============================================================================
+function renderLoadout(theme, mobile) {
+  const ink = palette(theme);
+  const { W, pad } = frame(mobile);
+  const cols = mobile ? 5 : 6;
+  const innerW = W - (theme === 'light' ? 7 : 4) - pad * 2;
+  const gapX = mobile ? 7 : 10;
+  const gapY = mobile ? 8 : 10;
+  const tileW = (innerW - gapX * (cols - 1)) / cols;
+  const tileH = mobile ? 56 : 58;
+
+  const innerX = 2 + pad;
+  const cats = profile.loadout.categories;
+
+  // Measure vertical layout
+  let curY = 2 + 54; // after Swiss Ruler
+  const catLayouts = [];
+  const allTiles = [];
+
+  for (const cat of cats) {
+    const labelY = curY + 14;
+    const gridTop = labelY + 10;
+    const rowsCount = Math.ceil(cat.items.length / cols);
+    const itemsPos = [];
+    for (let i = 0; i < cat.items.length; i++) {
+      const c = i % cols;
+      const rr = Math.floor(i / cols);
+      const tx = innerX + c * (tileW + gapX);
+      const ty = gridTop + rr * (tileH + gapY);
+      const pos = { item: cat.items[i], x: tx, y: ty, w: tileW, h: tileH };
+      itemsPos.push(pos);
+      allTiles.push(pos);
+    }
+    catLayouts.push({ title: cat.title, labelY, gridTop, itemsPos });
+    curY = gridTop + rowsCount * tileH + (rowsCount - 1) * gapY + (mobile ? 14 : 16);
+  }
+
+  const specTop = curY + 4;
+  const specH = mobile ? 56 : 36;
+  const H = Math.ceil(specTop + specH + 18 + (theme === 'light' ? 5 : 2));
+  const r = { x: 2, y: 2, w: W - (theme === 'light' ? 7 : 4), h: H - (theme === 'light' ? 7 : 4) };
+
+  const bg = fbmBayerPlate('stack', mobile ? 140 : 250, mobile ? 200 : 165, {
+    seed: theme === 'light' ? 2.45 : 2.1
+  });
+  const pl = ditherPlate(ink, r, bg, { id: 'ld-pl', radius: 2 });
+
+  const ruler = swissRuler(ink, innerX, r.y + 34, innerW, {
+    progress: 0.44,
+    readout: '02 / 06 · 30+ TOOLS',
+    ticks: mobile ? 32 : 56
+  });
+
+  const parts = [pl.markup, ruler];
+
+  for (let ci = 0; ci < catLayouts.length; ci++) {
+    const cl = catLayouts[ci];
+    const idxStr = String(ci + 1).padStart(2, '0');
+    parts.push(
+      `<line x1="${num(innerX)}" y1="${num(cl.labelY - 12)}" x2="${num(innerX + innerW)}" y2="${num(cl.labelY - 12)}" stroke="rgba(247,246,242,0.22)" stroke-width="0.9"/>`,
+      `<text x="${num(innerX)}" y="${num(cl.labelY)}" font-family="${FONT_MONO}" font-size="${mobile ? 8.5 : 9.5}" font-weight="600" letter-spacing="0.14em" fill="#C7E8FF" filter="url(#tshadow)">${esc(cl.title)}</text>`,
+      `<text x="${num(innerX + innerW)}" y="${num(cl.labelY)}" text-anchor="end" font-family="${FONT_MONO}" font-size="8.5" fill="rgba(247,246,242,0.68)" filter="url(#tshadow)">${idxStr}</text>`
+    );
+
+    for (const pos of cl.itemsPos) {
+      const iconObj = ICONS[pos.item.icon];
+      const iconSize = mobile ? 20 : 22;
+      const ix = pos.x + (pos.w - iconSize) / 2;
+      const iy = pos.y + (mobile ? 9 : 10);
+      parts.push(
+        `<rect x="${num(pos.x)}" y="${num(pos.y)}" width="${num(pos.w)}" height="${num(pos.h)}" rx="2" fill="rgba(7,11,28,0.36)" stroke="rgba(247,246,242,0.22)" stroke-width="0.9"/>`,
+        renderIcon(iconObj, ix, iy, iconSize, '#F7F6F2'),
+        `<text x="${num(pos.x + pos.w / 2)}" y="${num(pos.y + pos.h - 9)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="${mobile ? 7.2 : 8.2}" fill="rgba(247,246,242,0.92)" filter="url(#tshadow)">${esc(pos.item.label)}</text>`
+      );
+    }
+  }
+
+  // SMIL traveling selection highlight frame cycling across tiles
+  const nT = allTiles.length;
+  if (nT > 0) {
+    const xs = allTiles.map((t) => num(t.x - 1)).join(';');
+    const ys = allTiles.map((t) => num(t.y - 1)).join(';');
+    const dur = `${(nT * 0.85).toFixed(1)}s`;
+    parts.push(
+      `<rect x="${num(allTiles[0].x - 1)}" y="${num(allTiles[0].y - 1)}" width="${num(tileW + 2)}" height="${num(tileH + 2)}" rx="2" fill="none" stroke="#F7F6F2" stroke-width="2" class="anim-scan">` +
+      `<animate attributeName="x" values="${xs}" dur="${dur}" calcMode="discrete" repeatCount="indefinite"/>` +
+      `<animate attributeName="y" values="${ys}" dur="${dur}" calcMode="discrete" repeatCount="indefinite"/>` +
+      `</rect>`
+    );
+  }
+
+  // Specialties bar (sharp 2px pills)
+  const specs = profile.loadout.specialties;
+  parts.push(
+    `<line x1="${num(innerX)}" y1="${num(specTop - 6)}" x2="${num(innerX + innerW)}" y2="${num(specTop - 6)}" stroke="rgba(247,246,242,0.22)" stroke-width="0.9"/>`
+  );
+  if (mobile) {
+    const pw = (innerW - 8) / 2;
+    for (let i = 0; i < specs.length; i++) {
+      const px = innerX + (i % 2) * (pw + 8);
+      const py = specTop + 4 + Math.floor(i / 2) * 26;
+      parts.push(
+        `<rect x="${num(px)}" y="${num(py)}" width="${num(pw)}" height="21" rx="2" fill="rgba(7,11,28,0.72)" stroke="rgba(90,185,252,0.45)" stroke-width="0.9"/>`,
+        `<text x="${num(px + pw / 2)}" y="${num(py + 13.5)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="7.5" font-weight="500" letter-spacing="0.06em" fill="#F7F6F2">${esc(specs[i])}</text>`
+      );
+    }
+  } else {
+    const pw = (innerW - 24) / specs.length;
+    for (let i = 0; i < specs.length; i++) {
+      const px = innerX + i * (pw + 8);
+      const py = specTop + 4;
+      parts.push(
+        `<rect x="${num(px)}" y="${num(py)}" width="${num(pw)}" height="24" rx="2" fill="rgba(7,11,28,0.72)" stroke="rgba(90,185,252,0.45)" stroke-width="0.9"/>`,
+        `<text x="${num(px + pw / 2)}" y="${num(py + 15.5)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="8.5" font-weight="500" letter-spacing="0.08em" fill="#F7F6F2">${esc(specs[i])}</text>`
+      );
+    }
+  }
+
+  return svgDoc({
+    w: W,
+    h: H,
+    label: `Tech Stack Loadout: 30 tools across 4 categories`,
+    fonts: ['mono'],
+    defs: pl.defs,
+    body: parts.join('')
+  });
+}
+
+// ============================================================================
+// 6. MOST USED LANGUAGES CARD (LIVE) — Full-bleed LANGUAGES FBM Bayer + Swiss Ruler
 // ============================================================================
 function renderLanguages(theme, mobile) {
   const ink = palette(theme);
-  const { W, s } = frame(mobile);
-  const pad = mobile ? 5 : 6;
-  const cw = W - pad * 2 - s;
-  const innerL = pad + (mobile ? 13 : 20);
-  const innerR = pad + cw - (mobile ? 13 : 20);
-  const innerW = innerR - innerL;
+  const { W, pad } = frame(mobile);
+  const items = Array.isArray(ACTIVITY.languages?.items) ? ACTIVITY.languages.items : [];
+  const analyzed = ACTIVITY.languages?.analyzedRepos || 0;
+  const fetchedDate = isoDateOnly(ACTIVITY.fetched);
+  const topLang = items[0];
 
-  const langData = ACTIVITY.languages || { analyzedRepos: 0, items: [] };
-  const items = Array.isArray(langData.items) ? langData.items : [];
-  const primary = items[0] || { name: 'Python', pct: 0 };
-  const snapshotDate = isoDateOnly(ACTIVITY.fetched);
-
-  const cols = mobile ? 1 : 2;
-  const rows = Math.ceil(items.length / cols);
+  const rowsCount = mobile ? Math.max(1, items.length) : Math.max(1, Math.ceil(items.length / 2));
   const rowH = mobile ? 34 : 38;
-  const rowGap = mobile ? 8 : 10;
+  const H = (mobile ? 148 : 146) + rowsCount * rowH + 34;
+  const r = { x: 2, y: 2, w: W - (theme === 'light' ? 7 : 4), h: H - (theme === 'light' ? 7 : 4) };
+  const innerX = r.x + pad;
+  const innerW = r.w - pad * 2;
 
-  const headerY = pad + (mobile ? 22 : 25);
-  const calloutY = headerY + (mobile ? 32 : 34);
-  const barY = calloutY + (mobile ? 12 : 14);
-  const barH = mobile ? 16 : 18;
-  const gridY = barY + barH + (mobile ? 18 : 20);
-  const gridH = rows * rowH + Math.max(0, rows - 1) * rowGap;
-  const footerRailY = gridY + gridH + 12;
-  const footerTextY = footerRailY + (mobile ? 16 : 17);
-  const ch = footerTextY + (mobile ? 14 : 15) - pad;
-  const H = ch + pad * 2 + s;
+  const bg = fbmBayerPlate('languages', mobile ? 140 : 260, mobile ? 120 : 96, {
+    seed: theme === 'light' ? 3.65 : 3.3
+  });
+  const pl = ditherPlate(ink, r, bg, { id: 'lg-pl', radius: 2 });
+  const sc = scanBeam(ink, r, { dur: '9.5s', begin: '2.4s', id: 'lg-sc' });
 
-  const ditherUri = cardDitherPlate(
-    theme,
-    mobile ? 150 : 240,
-    mobile ? 140 : 100,
-    'card'
-  );
-  const bg = plate(ink, { x: pad, y: pad, w: cw, h: ch }, ditherUri, {
-    s,
-    id: 'lang-plate',
-    scrim: true,
-    scrimInset: mobile ? 7 : 10
+  const ruler = swissRuler(ink, innerX, r.y + 34, innerW, {
+    progress: 0.64,
+    readout: '03 / 06 · LANGUAGES',
+    ticks: mobile ? 32 : 56
   });
 
-  const spectrumUri = languageSpectrumBarUri(items, theme, 260, 16);
-
-  const headerBar = [
-    `<rect x="${num(innerL)}" y="${num(headerY - 7.5)}" width="8" height="8" fill="${ink.accent}"/>`,
-    `<text x="${num(innerL + 14)}" y="${num(headerY)}" font-family="${FONT_MONO}" font-size="${mobile ? 8.5 : 10}" font-weight="700" letter-spacing="0.10em" fill="${ink.strong}">LANGUAGE TELEMETRY</text>`,
-    `<text x="${num(innerR)}" y="${num(headerY)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${mobile ? 7.8 : 9.2}" letter-spacing="0.06em" fill="${ink.muted}">${langData.analyzedRepos} REPOS · ${esc(snapshotDate)}</text>`,
-    rail(ink, headerY + 12, innerL, innerR)
+  // Dominant language headline + snapshot metadata
+  const headY = r.y + 72;
+  const primaryText = topLang ? `${topLang.name} ${topLang.pct.toFixed(1)}%` : 'No data';
+  const head = [
+    `<text x="${num(innerX)}" y="${num(headY)}" font-family="${FONT_SANS}" font-size="${mobile ? 18 : 21}" font-weight="500" letter-spacing="-0.025em" fill="#FFFFFF" filter="url(#tshadow)">Primary · <tspan fill="#C7E8FF">${esc(primaryText)}</tspan></text>`,
+    `<text x="${num(innerX + innerW)}" y="${num(headY - 2)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${mobile ? 8.5 : 9.5}" letter-spacing="0.08em" fill="rgba(247,246,242,0.82)" filter="url(#tshadow)">${analyzed} REPOS · ${esc(fetchedDate)}</text>`
   ].join('');
 
-  const callout = [
-    `<text x="${num(innerL)}" y="${num(calloutY)}" font-family="${FONT_MONO}" font-size="${mobile ? 9.5 : 10.5}" font-weight="700" letter-spacing="0.08em" fill="${ink.accent}">PRIMARY: ${esc(primary.name.toUpperCase())} (${primary.pct.toFixed(1)}%)</text>`,
-    `<text x="${num(innerR)}" y="${num(calloutY)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${mobile ? 8.2 : 9.2}" fill="${ink.muted}">${items.length} LANGUAGES TRACKED</text>`
+  // Full-width 8x8 Bayer segmented spectrum bar
+  const barY = headY + 14;
+  const barH = 16;
+  const barUri = languageSpectrumBarUri(items, theme, mobile ? 180 : 280, 16);
+  const specBar = [
+    `<rect x="${num(innerX)}" y="${num(barY)}" width="${num(innerW)}" height="${num(barH)}" rx="2" fill="#070B1C" stroke="rgba(247,246,242,0.28)" stroke-width="1"/>`,
+    `<image href="${barUri}" x="${num(innerX + 1)}" y="${num(barY + 1)}" width="${num(innerW - 2)}" height="${num(barH - 2)}" preserveAspectRatio="none" style="image-rendering:pixelated"/>`
   ].join('');
 
-  const spectrumBar = [
-    `<rect x="${num(innerL + 2)}" y="${num(barY + 2)}" width="${num(innerW)}" height="${num(barH)}" fill="${ink.shadow}"/>`,
-    `<image href="${spectrumUri}" x="${num(innerL)}" y="${num(barY)}" width="${num(innerW)}" height="${num(barH)}" preserveAspectRatio="none" style="image-rendering:pixelated"/>`,
-    `<rect x="${num(innerL)}" y="${num(barY)}" width="${num(innerW)}" height="${num(barH)}" fill="none" stroke="${ink.outline}" stroke-width="1"/>`
-  ].join('');
-
-  const colGap = 22;
-  const colW = cols === 1 ? innerW : (innerW - colGap) / 2;
-  const rowSvg = [];
+  // Open Swiss hairline rows (2-col desktop, 1-col mobile)
+  const listTop = barY + barH + 16;
+  const colGap = 24;
+  const colW = mobile ? innerW : (innerW - colGap) / 2;
+  const rowsMarkup = [];
 
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
-    const r = Math.floor(i / cols);
-    const c = i % cols;
-    const rx = innerL + c * (colW + colGap);
-    const ry = gridY + r * (rowH + rowGap);
-    const colColor = theme === 'light' ? it.colorLight : it.colorDark;
-    const repoTxt = `${it.repoCount} ${it.repoCount === 1 ? 'repo' : 'repos'}`;
-    const trackW = colW - 20;
-    const fillW = Math.max(4, Math.round((trackW * Math.min(100, it.pct)) / 100));
+    const col = mobile ? 0 : i % 2;
+    const row = mobile ? i : Math.floor(i / 2);
+    const rx = innerX + col * (colW + colGap);
+    const ry = listTop + row * rowH;
+    const colHex = it.colorDark || '#5AB9FC';
+    const trackW = colW;
+    const fillW = Math.max(4, (Math.min(100, it.pct) / 100) * trackW);
 
-    rowSvg.push(
-      `<rect x="${num(rx)}" y="${num(ry)}" width="${num(colW)}" height="${num(rowH)}" fill="${ink.tileBg}" stroke="${ink.tileBorder}" stroke-width="1"/>`,
-      `<rect x="${num(rx + 10)}" y="${num(ry + 9)}" width="10" height="10" fill="${colColor}"/>`,
-      `<text x="${num(rx + 27)}" y="${num(ry + 18)}" font-family="${FONT_SANS}" font-size="${mobile ? 11.5 : 12}" font-weight="700" fill="${ink.strong}">${esc(it.name)}</text>`,
-      `<text x="${num(rx + colW - 62)}" y="${num(ry + 17.5)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${mobile ? 8.5 : 9.2}" fill="${ink.muted}">${esc(repoTxt)}</text>`,
-      `<text x="${num(rx + colW - 10)}" y="${num(ry + 18)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${mobile ? 10.5 : 11}" font-weight="700" fill="${ink.strong}">${it.pct.toFixed(1)}%</text>`,
-      `<rect x="${num(rx + 10)}" y="${num(ry + rowH - 9)}" width="${num(trackW)}" height="4" fill="${ink.divider}"/>`,
-      `<rect x="${num(rx + 10)}" y="${num(ry + rowH - 9)}" width="${num(fillW)}" height="4" fill="${colColor}"/>`
+    rowsMarkup.push(
+      `<rect x="${num(rx)}" y="${num(ry + 5)}" width="8" height="8" rx="1" fill="${colHex}"/>`,
+      `<text x="${num(rx + 15)}" y="${num(ry + 13)}" font-family="${FONT_SANS}" font-size="${mobile ? 12 : 13}" font-weight="500" fill="#FFFFFF" filter="url(#tshadow)">${esc(it.name)}</text>`,
+      `<text x="${num(rx + colW - 46)}" y="${num(ry + 13)}" text-anchor="end" font-family="${FONT_MONO}" font-size="9" fill="rgba(247,246,242,0.74)" filter="url(#tshadow)">${it.repoCount} ${it.repoCount === 1 ? 'repo' : 'repos'}</text>`,
+      `<text x="${num(rx + colW)}" y="${num(ry + 13)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${mobile ? 10.5 : 11}" font-weight="600" fill="#FFE5CE" filter="url(#tshadow)">${it.pct.toFixed(1)}%</text>`,
+      `<rect x="${num(rx)}" y="${num(ry + 21)}" width="${num(trackW)}" height="2" fill="rgba(247,246,242,0.18)"/>`,
+      `<rect x="${num(rx)}" y="${num(ry + 21)}" width="${num(fillW)}" height="2" fill="${colHex}"/>`
     );
   }
 
-  const footerText = mobile
-    ? 'WEIGHTED BY OWNED REPOS · NOISE FILTERED'
-    : 'WEIGHTED ACROSS OWNED REPOS · VENDORED & NOTEBOOK NOISE FILTERED';
-
-  const footerBar = [
-    rail(ink, footerRailY, innerL, innerR),
-    `<text x="${num(innerL)}" y="${num(footerTextY)}" font-family="${FONT_MONO}" font-size="${mobile ? 7.8 : 8.8}" letter-spacing="0.06em" fill="${ink.muted}">${esc(footerText)}</text>`
-  ].join('');
+  const footY = r.y + r.h - 14;
+  const footer = `<text x="${num(innerX)}" y="${num(footY)}" font-family="${FONT_MONO}" font-size="${mobile ? 7.5 : 8.5}" letter-spacing="0.08em" fill="rgba(247,246,242,0.74)" filter="url(#tshadow)">${mobile ? 'PUBLIC + COSTKU · PORTO-NEW · LAZEGO' : 'PUBLIC + COSTKU · PORTO-NEW · LAZEGO · VENDORED &amp; NOTEBOOK NOISE FILTERED'}</text>`;
 
   return svgDoc({
     w: W,
     h: H,
-    label: `Most Used Languages — ${items.map((i) => `${i.name} ${i.pct}%`).join(', ')}`,
+    label: `Most Used Languages: ${items.map((i) => `${i.name} ${i.pct}%`).join(', ')}`,
     fonts: ['geist', 'mono'],
-    defs: bg.defs,
-    body: bg.markup + headerBar + callout + spectrumBar + rowSvg.join('') + footerBar
+    defs: pl.defs + sc.defs,
+    body: pl.markup + sc.markup + ruler + head + specBar + rowsMarkup.join('') + footer
   });
 }
 
 // ============================================================================
-// 9. HEATMAP CARD (Live: Bencho Neon Thermal Metaball Heatmap)
+// 7. THERMAL ACTIVITY HEATMAP CARD (LIVE) — 100% match to Screenshot 4 (803d.jpg)
+//    Full-bleed ACTIVITY_MOOD Cobalt FBM Bayer + Bencho Neon Metaballs over Cobalt stipple
 // ============================================================================
 function renderHeatmap(theme, mobile) {
   const ink = palette(theme);
-  const { W, s } = frame(mobile);
-  const pad = mobile ? 5 : 6;
-  const cw = W - pad * 2 - s;
-  const innerL = pad + (mobile ? 13 : 20);
-  const innerR = pad + cw - (mobile ? 13 : 20);
-  const innerW = innerR - innerL;
-
+  const { W, pad } = frame(mobile);
   const range = mobile ? '16w' : '52w';
-  const stats = computeActivityStats(ACTIVITY.days);
-  const total = Number.isFinite(ACTIVITY.total) ? ACTIVITY.total : stats.total;
-  const activeDays = Number.isFinite(ACTIVITY.activeDays) ? ACTIVITY.activeDays : stats.activeDays;
-  const bestStreak = Number.isFinite(ACTIVITY.bestStreak) ? ACTIVITY.bestStreak : stats.bestStreak;
-
-  const hm = renderThermalHeatmapRgba(ACTIVITY.days, { range, theme });
+  const hm = renderThermalHeatmapRgba(ACTIVITY.days || [], { range, theme });
   const hmUri = toDataUri(hm.width, hm.height, hm.rgba);
-  const peakDay = ACTIVITY.peakDay || hm.peakDay || stats.peakDay;
 
-  const headerY = pad + (mobile ? 22 : 25);
-  const metricsY = headerY + (mobile ? 24 : 26);
-  const metricsH = mobile ? 46 : 50;
+  const innerX = 2 + pad;
+  const innerW = W - (theme === 'light' ? 7 : 4) - pad * 2;
+  const dayAxisW = mobile ? 0 : 28;
+  const stageX = innerX + dayAxisW;
+  const stageW = innerW - dayAxisW;
+  const stageH = Math.round(stageW * (hm.height / hm.width));
 
-  // Heatmap frame placement with left weekday gutter and top month label gutter
-  const weekdayGutter = mobile ? 26 : 30;
-  const monthGutter = 18;
-  const mapX = innerL + weekdayGutter;
-  const mapW = innerW - weekdayGutter;
-  const mapH = Math.round((mapW * hm.height) / hm.width);
-  const mapTopY = metricsY + metricsH + (mobile ? 16 : 18);
-  const imgY = mapTopY + monthGutter;
+  const headerEndY = mobile ? 86 : 74;
+  const monthY = headerEndY + 14;
+  const stageY = monthY + 8;
+  const legendY = stageY + stageH + 22;
+  const H = legendY + 16 + (theme === 'light' ? 5 : 2);
+  const r = { x: 2, y: 2, w: W - (theme === 'light' ? 7 : 4), h: H - (theme === 'light' ? 7 : 4) };
 
-  const legendRailY = imgY + mapH + 14;
-  const legendY = legendRailY + (mobile ? 17 : 18);
-  const ch = legendY + (mobile ? 16 : 16) - pad;
-  const H = ch + pad * 2 + s;
-
-  const ditherUri = cardDitherPlate(
-    theme,
-    mobile ? 150 : 240,
-    mobile ? 140 : 100,
-    'card'
-  );
-  const bg = plate(ink, { x: pad, y: pad, w: cw, h: ch }, ditherUri, {
-    s,
-    id: 'hm-plate',
-    scrim: true,
-    scrimInset: mobile ? 7 : 10
+  const bg = fbmBayerPlate('activity', mobile ? 140 : 260, mobile ? 120 : 100, {
+    seed: theme === 'light' ? 4.4 : 4.0
+  });
+  const pl = ditherPlate(ink, r, bg, { id: 'hm-pl', radius: 2 });
+  const sc = scanBeam(ink, { x: stageX, y: stageY, w: stageW, h: stageH }, {
+    dur: '10s',
+    begin: '0.8s',
+    id: 'hm-sc'
   });
 
-  const hmScan = scanBeam(ink, { x: mapX, y: imgY, w: mapW, h: mapH }, {
-    dur: '9.5s',
-    begin: '1s',
-    id: 'hm-scan'
-  });
-
-  const headerBar = [
-    `<rect x="${num(innerL)}" y="${num(headerY - 7.5)}" width="8" height="8" fill="${ink.accent}"/>`,
-    `<text x="${num(innerL + 14)}" y="${num(headerY)}" font-family="${FONT_MONO}" font-size="${mobile ? 8.5 : 10}" font-weight="700" letter-spacing="0.10em" fill="${ink.strong}">THERMAL ACTIVITY — ${mobile ? '16 WEEKS' : '12 MONTHS'}</text>`,
-    `<text x="${num(innerR)}" y="${num(headerY)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${mobile ? 7.8 : 9.2}" letter-spacing="0.08em" fill="${ink.muted}">${mobile ? 'BENCHO NEON' : 'BENCHO NEON FIELD'}</text>`,
-    rail(ink, headerY + 12, innerL, innerR)
-  ].join('');
-
-  // 3 bold metric columns
-  const mColW = innerW / 3;
-  const metricItems = [
-    { val: total.toLocaleString('en-US'), label: 'CONTRIBUTIONS' },
-    { val: String(activeDays), label: 'ACTIVE DAYS' },
-    { val: `${bestStreak}D`, label: 'BEST STREAK' }
-  ];
-  const metricsSvg = [
-    `<rect x="${num(innerL)}" y="${num(metricsY)}" width="${num(innerW)}" height="${num(metricsH)}" fill="${ink.panelBg}" stroke="${ink.frame}" stroke-width="1"/>`
-  ];
-  for (let i = 0; i < 3; i++) {
-    const mx = innerL + i * mColW;
-    if (i > 0) {
-      metricsSvg.push(
-        `<line x1="${num(mx)}" y1="${num(metricsY + 8)}" x2="${num(mx)}" y2="${num(metricsY + metricsH - 8)}" stroke="${ink.divider}" stroke-width="1"/>`
-      );
-    }
-    metricsSvg.push(
-      `<text x="${num(mx + 12)}" y="${num(metricsY + (mobile ? 23 : 26))}" font-family="${FONT_SANS}" font-size="${mobile ? 18 : 22}" font-weight="700" letter-spacing="-0.02em" fill="${ink.strong}">${esc(metricItems[i].val)}</text>`,
-      `<text x="${num(mx + 12)}" y="${num(metricsY + (mobile ? 38 : 42))}" font-family="${FONT_MONO}" font-size="${mobile ? 7.6 : 8.8}" font-weight="600" letter-spacing="0.08em" fill="${ink.muted}">${esc(metricItems[i].label)}</text>`
+  // Exact ContributionSection.tsx header (803d.jpg): "993 contributions" + [16W/1Y] + @ROXYMAYFORD ↗
+  const headParts = [];
+  if (mobile) {
+    headParts.push(
+      `<text x="${num(innerX)}" y="${num(r.y + 28)}" font-family="${FONT_MONO}" font-size="14" fill="#F7F6F2" filter="url(#tshadow)"><tspan font-weight="700">${esc(fmtInt(ACTIVITY.total))}</tspan> <tspan fill="rgba(247,246,242,0.80)">contributions</tspan></text>`,
+      // 16W active white pill + 1Y outline pill + @ROXYMAYFORD ↗
+      `<rect x="${num(innerX)}" y="${num(r.y + 40)}" width="40" height="24" rx="2" fill="#F7F6F2"/>`,
+      `<text x="${num(innerX + 20)}" y="${num(r.y + 55.5)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="10" font-weight="700" fill="#07080F">16W</text>`,
+      `<rect x="${num(innerX + 46)}" y="${num(r.y + 40)}" width="34" height="24" rx="2" fill="none" stroke="rgba(247,246,242,0.28)" stroke-width="1"/>`,
+      `<text x="${num(innerX + 63)}" y="${num(r.y + 55.5)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="10" fill="rgba(247,246,242,0.76)">1Y</text>`,
+      `<text x="${num(innerX + 94)}" y="${num(r.y + 55.5)}" font-family="${FONT_MONO}" font-size="10" letter-spacing="0.08em" fill="#F7F6F2" filter="url(#tshadow)">@ROXYMAYFORD ↗</text>`,
+      `<line x1="${num(innerX)}" y1="${num(r.y + 74)}" x2="${num(innerX + innerW)}" y2="${num(r.y + 74)}" stroke="rgba(247,246,242,0.24)" stroke-width="1"/>`
+    );
+  } else {
+    headParts.push(
+      `<text x="${num(innerX)}" y="${num(r.y + 34)}" font-family="${FONT_MONO}" font-size="15.5" fill="#F7F6F2" filter="url(#tshadow)"><tspan font-weight="700">${esc(fmtInt(ACTIVITY.total))}</tspan> <tspan fill="rgba(247,246,242,0.80)">contributions</tspan>  <tspan font-size="10.5" fill="#C7E8FF">· ${ACTIVITY.activeDays || 0} ACTIVE DAYS · ${ACTIVITY.bestStreak || 0}D STREAK</tspan></text>`,
+      `<rect x="${num(innerX + innerW - 208)}" y="${num(r.y + 18)}" width="38" height="24" rx="2" fill="none" stroke="rgba(247,246,242,0.28)" stroke-width="1"/>`,
+      `<text x="${num(innerX + innerW - 189)}" y="${num(r.y + 33.5)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="10" fill="rgba(247,246,242,0.74)">16W</text>`,
+      `<rect x="${num(innerX + innerW - 164)}" y="${num(r.y + 18)}" width="34" height="24" rx="2" fill="#F7F6F2"/>`,
+      `<text x="${num(innerX + innerW - 147)}" y="${num(r.y + 33.5)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="10" font-weight="700" fill="#07080F">1Y</text>`,
+      `<text x="${num(innerX + innerW)}" y="${num(r.y + 33.5)}" text-anchor="end" font-family="${FONT_MONO}" font-size="10.5" letter-spacing="0.08em" fill="#F7F6F2" filter="url(#tshadow)">@ROXYMAYFORD ↗</text>`,
+      `<line x1="${num(innerX)}" y1="${num(r.y + 54)}" x2="${num(innerX + innerW)}" y2="${num(r.y + 54)}" stroke="rgba(247,246,242,0.24)" stroke-width="1"/>`
     );
   }
 
-  // Axis labels mapped from hm.padX / hm.padY / hm.cellPx to SVG viewport
-  const scaleX = mapW / hm.width;
-  const scaleY = mapH / hm.height;
+  // Month labels aligned with week columns
+  const padXRatio = hm.padX / hm.width;
+  const padYRatio = hm.padY / hm.height;
+  const innerWRatio = 1 - padXRatio * 2;
+  const innerHRatio = 1 - padYRatio * 2;
 
-  const monthLabelsSvg = hm.monthLabels.map((m) => {
-    const lx = mapX + (hm.padX + (m.col + 0.5) * hm.cellPx) * scaleX;
-    return `<text x="${num(lx)}" y="${num(imgY - 6)}" font-family="${FONT_MONO}" font-size="${mobile ? 8 : 8.8}" fill="${ink.muted}">${esc(m.label)}</text>`;
-  });
+  const monthTexts = hm.monthLabels.map((m) => {
+    const mx = stageX + (padXRatio + (m.col / Math.max(1, hm.cols)) * innerWRatio) * stageW;
+    return `<text x="${num(mx)}" y="${num(monthY)}" font-family="${FONT_MONO}" font-size="${mobile ? 9 : 9.5}" letter-spacing="0.1em" fill="rgba(247,246,242,0.78)" filter="url(#tshadow)">${esc(m.label.toUpperCase())}</text>`;
+  }).join('');
 
-  const weekdays = [
-    { row: 1, label: 'Mon' },
-    { row: 3, label: 'Wed' },
-    { row: 5, label: 'Fri' }
-  ];
-  const weekdayLabelsSvg = weekdays.map((wd) => {
-    const ly = imgY + (hm.padY + (wd.row + 0.5) * hm.cellPx) * scaleY + 3;
-    return `<text x="${num(mapX - 6)}" y="${num(ly)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${mobile ? 7.8 : 8.6}" fill="${ink.muted}">${wd.label}</text>`;
-  });
+  // Weekday labels on desktop
+  const dayTexts = mobile
+    ? ''
+    : [
+        { row: 1, label: 'MON' },
+        { row: 3, label: 'WED' },
+        { row: 5, label: 'FRI' }
+      ].map((d) => {
+        const dy = stageY + (padYRatio + ((d.row + 0.5) / 7) * innerHRatio) * stageH + 3;
+        return `<text x="${num(stageX - 7)}" y="${num(dy)}" text-anchor="end" font-family="${FONT_MONO}" font-size="8.5" letter-spacing="0.06em" fill="rgba(247,246,242,0.68)" filter="url(#tshadow)">${d.label}</text>`;
+      }).join('');
 
-  // Smooth scaling (NO image-rendering:pixelated) so Bencho Neon metaballs stay lush
-  const mapMarkup = [
-    `<rect x="${num(mapX + 2)}" y="${num(imgY + 2)}" width="${num(mapW)}" height="${num(mapH)}" fill="${ink.shadow}"/>`,
-    `<rect x="${num(mapX)}" y="${num(imgY)}" width="${num(mapW)}" height="${num(mapH)}" fill="${ink.heatmapWell}"/>`,
-    `<image href="${hmUri}" x="${num(mapX)}" y="${num(imgY)}" width="${num(mapW)}" height="${num(mapH)}" preserveAspectRatio="none"/>`,
-    hmScan.markup,
-    `<rect x="${num(mapX)}" y="${num(imgY)}" width="${num(mapW)}" height="${num(mapH)}" fill="none" stroke="${ink.outline}" stroke-width="1"/>`
+  // Thermal metaball stage (smooth image scaling — NOT pixelated!)
+  const stage = [
+    `<rect x="${num(stageX)}" y="${num(stageY)}" width="${num(stageW)}" height="${num(stageH)}" rx="2" fill="#101522"/>`,
+    `<image href="${hmUri}" x="${num(stageX)}" y="${num(stageY)}" width="${num(stageW)}" height="${num(stageH)}" preserveAspectRatio="none"/>`,
+    sc.markup,
+    `<rect x="${num(stageX)}" y="${num(stageY)}" width="${num(stageW)}" height="${num(stageH)}" rx="2" fill="none" stroke="rgba(247,246,242,0.24)" stroke-width="1"/>`
   ].join('');
 
-  // Bottom thermal legend + Peak Day readout
-  const zeroDot = theme === 'light' ? '#ABA59A' : '#AEB3BD';
-  const legendSteps = [
-    { color: zeroDot, label: '0' },
-    { color: '#2262E2', label: 'LOW' },
-    { color: '#68D0FF', label: 'MID' },
-    { color: '#FFB24A', label: '' },
-    { color: '#FF286E', label: 'PEAK' }
+  // Bottom thermal legend + peak day
+  const peak = hm.peakDay || ACTIVITY.peakDay;
+  const peakLabel = peak ? `PEAK: ${peak.count} ON ${peak.date}` : `SNAPSHOT ${isoDateOnly(ACTIVITY.fetched)}`;
+  const legendDots = [
+    { col: '#AEB3BD', lbl: '0' },
+    { col: '#2E7EF4', lbl: 'LOW' },
+    { col: '#FFE25C', lbl: 'MID' },
+    { col: '#FF2A52', lbl: 'PEAK' }
   ];
-
-  let lx = innerL;
-  const legendSvg = [rail(ink, legendRailY, innerL, innerR)];
-  for (const st of legendSteps) {
-    legendSvg.push(
-      `<circle cx="${num(lx + 4)}" cy="${num(legendY - 3)}" r="4" fill="${st.color}"/>`
+  let lx = stageX;
+  const legendParts = [];
+  for (const ld of legendDots) {
+    legendParts.push(
+      `<circle cx="${num(lx + 4)}" cy="${num(legendY - 3)}" r="3.8" fill="${ld.col}"/>`,
+      `<text x="${num(lx + 11)}" y="${num(legendY)}" font-family="${FONT_MONO}" font-size="8.5" letter-spacing="0.08em" fill="rgba(247,246,242,0.82)" filter="url(#tshadow)">${ld.lbl}</text>`
     );
-    lx += 11;
-    if (st.label) {
-      legendSvg.push(
-        `<text x="${num(lx)}" y="${num(legendY)}" font-family="${FONT_MONO}" font-size="${mobile ? 7.8 : 8.5}" font-weight="600" letter-spacing="0.06em" fill="${ink.muted}">${st.label}</text>`
-      );
-      lx += st.label.length * (mobile ? 5.6 : 6.2) + (mobile ? 8 : 11);
-    } else {
-      lx += 4;
-    }
+    lx += ld.lbl.length * 5.8 + 22;
   }
-
-  const peakLabel = peakDay
-    ? `PEAK: ${peakDay.count} ON ${peakDay.date}`
-    : 'PEAK: —';
-
-  legendSvg.push(
-    `<text x="${num(innerR)}" y="${num(legendY)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${mobile ? 7.8 : 8.8}" font-weight="700" letter-spacing="0.06em" fill="${ink.accent}">${esc(peakLabel)}</text>`
-  );
+  const peakText = `<text x="${num(stageX + stageW)}" y="${num(legendY)}" text-anchor="end" font-family="${FONT_MONO}" font-size="8.5" letter-spacing="0.08em" fill="#FFE5CE" filter="url(#tshadow)">${esc(peakLabel)}</text>`;
 
   return svgDoc({
     w: W,
     h: H,
-    label: `Thermal Activity Heatmap — ${total} contributions, ${activeDays} active days, ${bestStreak} day best streak`,
-    fonts: ['geist', 'mono'],
-    defs: bg.defs + hmScan.defs,
-    body:
-      bg.markup +
-      headerBar +
-      metricsSvg.join('') +
-      monthLabelsSvg.join('') +
-      weekdayLabelsSvg.join('') +
-      mapMarkup +
-      legendSvg.join('')
+    label: `Thermal Activity Heatmap: ${fmtInt(ACTIVITY.total)} contributions, ${ACTIVITY.activeDays} active days, ${ACTIVITY.bestStreak}-day best streak`,
+    fonts: ['mono'],
+    defs: pl.defs + sc.defs,
+    body: pl.markup + headParts.join('') + monthTexts + dayTexts + stage + legendParts.join('') + peakText
   });
 }
 
 // ============================================================================
-// README.md GENERATOR
+// 8. COMMS CARDS — Exact porto-new sharp 2px action buttons (540e.jpg / 3ae9.jpg)
 // ============================================================================
-function pictureTag({ base, name, alt, width = '100%' }) {
-  return [
-    `<picture>`,
-    `  <source media="(prefers-color-scheme: dark) and (min-width: 1012px)" srcset="${base}/${name}-dark.svg" />`,
-    `  <source media="(prefers-color-scheme: light) and (min-width: 1012px)" srcset="${base}/${name}-light.svg" />`,
-    `  <source media="(prefers-color-scheme: dark)" srcset="${base}/${name}-dark-mobile.svg" />`,
-    `  <img src="${base}/${name}-light-mobile.svg" alt="${alt}" width="${width}" />`,
-    `</picture>`
-  ].join('\n');
+function renderCommCard(theme, item) {
+  const ink = palette(theme);
+  const W = 188;
+  const H = 64;
+  const isPrimary = item.key === 'website';
+  const r = { x: 2, y: 2, w: W - (theme === 'light' ? 6 : 4), h: H - (theme === 'light' ? 6 : 4) };
+
+  let defs = '';
+  let bgMarkup = '';
+  const fg = isPrimary ? '#07080F' : '#F7F6F2';
+  const muted = isPrimary ? 'rgba(7,8,15,0.68)' : 'rgba(247,246,242,0.74)';
+  const iconBoxBg = isPrimary ? '#07080F' : 'rgba(247,246,242,0.12)';
+  const iconCol = isPrimary ? '#F7F6F2' : '#5AB9FC';
+
+  if (isPrimary) {
+    const s = theme === 'light' ? 3 : 0;
+    bgMarkup = [
+      s > 0 ? `<rect x="${num(r.x + s)}" y="${num(r.y + s)}" width="${num(r.w)}" height="${num(r.h)}" rx="2" fill="#081030" opacity="0.22"/>` : '',
+      `<rect x="${num(r.x)}" y="${num(r.y)}" width="${num(r.w)}" height="${num(r.h)}" rx="2" fill="#F7F6F2" stroke="${theme === 'light' ? '#07080F' : '#F7F6F2'}" stroke-width="1"/>`
+    ].join('');
+  } else {
+    const bgUri = fbmBayerPlate('activity', 72, 26, { seed: item.key.length * 1.1 });
+    const pl = ditherPlate(ink, r, bgUri, {
+      id: `cm-${item.key}`,
+      radius: 2,
+      borderColor: theme === 'light' ? '#07080F' : 'rgba(247,246,242,0.36)'
+    });
+    defs = pl.defs;
+    bgMarkup = pl.markup;
+  }
+
+  const iconObj = ICONS[item.icon];
+  const body = [
+    bgMarkup,
+    `<rect x="${num(r.x + 10)}" y="${num(r.y + 12)}" width="34" height="34" rx="2" fill="${iconBoxBg}"/>`,
+    renderIcon(iconObj, r.x + 18, r.y + 20, 18, iconCol),
+    `<text x="${num(r.x + 54)}" y="${num(r.y + 25)}" font-family="${FONT_MONO}" font-size="8.5" font-weight="600" letter-spacing="0.12em" fill="${muted}">${esc(item.label)}</text>`,
+    `<text x="${num(r.x + 54)}" y="${num(r.y + 42)}" font-family="${FONT_MONO}" font-size="${item.display.length > 18 ? '8' : '9.2'}" font-weight="500" fill="${fg}">${esc(truncate(item.display, 25))}</text>`,
+    `<text x="${num(r.x + r.w - 10)}" y="${num(r.y + 18)}" text-anchor="end" font-family="${FONT_MONO}" font-size="11" fill="${fg}">↗</text>`
+  ].join('');
+
+  return svgDoc({
+    w: W,
+    h: H,
+    label: `${item.label}: ${item.display}`,
+    fonts: ['mono'],
+    defs,
+    body
+  });
 }
 
-function commPictureTag(comm) {
-  return [
-    `<a href="${comm.href}">`,
+// ============================================================================
+// 9. RISING PLANETARY HORIZON FOOTER — 100% match to Screenshot 5 (3ae9.jpg)
+//    Glacier Ice + Warm Crest + Electric Cobalt Bayer horizon arc over #070B1C dome
+// ============================================================================
+function renderFooter(theme, mobile) {
+  const ink = palette(theme);
+  const { W, pad } = frame(mobile);
+  const H = mobile ? 360 : 310;
+  const r = { x: 2, y: 2, w: W - (theme === 'light' ? 7 : 4), h: H - (theme === 'light' ? 7 : 4) };
+  const innerX = r.x + pad;
+  const innerW = r.w - pad * 2;
+
+  const horizonUri = horizonDitherPlate(theme, mobile ? 168 : 300, mobile ? 152 : 124, { mobile });
+  const pl = ditherPlate(ink, r, horizonUri, { id: 'ft-pl', radius: 2 });
+
+  // Top masthead (matching 3ae9.jpg: "■ OPEN INTERNSHIP · SWE · BACKEND · ML" | "06 / CONTACT")
+  const topMast = [
+    `<rect x="${num(innerX)}" y="${num(r.y + 19)}" width="7" height="7" fill="#E8B49A"/>`,
+    `<text x="${num(innerX + 14)}" y="${num(r.y + 26)}" font-family="${FONT_MONO}" font-size="${mobile ? 8.5 : 10}" letter-spacing="0.1em" fill="#F7F6F2" filter="url(#tshadow)">${mobile ? 'OPEN INTERNSHIP · FDE · AI · SWE' : 'OPEN INTERNSHIP · FDE · AI ENGINEER · SWE · BACKEND'}</text>`,
+    `<text x="${num(innerX + innerW)}" y="${num(r.y + 26)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${mobile ? 8.5 : 10}" letter-spacing="0.1em" fill="rgba(247,246,242,0.85)" filter="url(#tshadow)">06 / CONTACT</text>`,
+    `<line x1="${num(innerX)}" y1="${num(r.y + 38)}" x2="${num(innerX + innerW)}" y2="${num(r.y + 38)}" stroke="rgba(247,246,242,0.26)" stroke-width="1"/>`
+  ].join('');
+
+  // Monumental Instrument Serif "Get in touch." + mono email + sharp 2px SEND EMAIL button
+  const headY = mobile ? 96 : 98;
+  const headSize = mobile ? 46 : 58;
+  const heading = [
+    `<text x="${num(innerX)}" y="${num(headY)}" font-family="${FONT_SERIF}" font-size="${num(headSize)}" font-weight="400" letter-spacing="-0.028em" fill="#F7F6F2" filter="url(#heroshadow)">Get in <tspan font-style="italic" fill="#FFE2C9">touch.</tspan></text>`,
+    `<text x="${num(innerX)}" y="${num(headY + (mobile ? 26 : 28))}" font-family="${FONT_MONO}" font-size="${mobile ? 11.5 : 13.5}" fill="rgba(247,246,242,0.92)" filter="url(#tshadow)">raihan.s.a.meilano@gmail.com</text>`,
+    actionBtn(ink, innerX, headY + (mobile ? 38 : 40), mobile ? 142 : 152, 34, 'SEND EMAIL →', { primary: true, fontSize: 10 }),
+    actionBtn(ink, innerX + (mobile ? 152 : 164), headY + (mobile ? 38 : 40), mobile ? 144 : 162, 34, 'OPEN PORTFOLIO ↗', { primary: false, fontSize: 10 })
+  ].join('');
+
+  // Swiss Ruler sitting right across the glowing horizon crest (exact 3ae9.jpg placement!)
+  const rulerY = mobile ? 216 : 196;
+  const ruler = swissRuler(ink, innerX, rulerY, innerW, {
+    progress: 0.84,
+    readout: '06 / 06 · CONTACT',
+    ticks: mobile ? 36 : 60
+  });
+
+  // Lower Deep Obsidian (#070B1C) planetary dome metadata columns
+  const metaY = rulerY + 34;
+  let metaMarkup = '';
+  if (mobile) {
+    const c2 = innerX + innerW / 2 + 8;
+    metaMarkup = [
+      `<text x="${num(innerX)}" y="${num(metaY)}" font-family="${FONT_MONO}" font-size="8.5" letter-spacing="0.12em" fill="rgba(247,246,242,0.62)">ROLE</text>`,
+      `<text x="${num(innerX)}" y="${num(metaY + 16)}" font-family="${FONT_SANS}" font-size="11.5" fill="#F7F6F2">FDE · AI · Fullstack</text>`,
+      `<text x="${num(c2)}" y="${num(metaY)}" font-family="${FONT_MONO}" font-size="8.5" letter-spacing="0.12em" fill="rgba(247,246,242,0.62)">STUDY</text>`,
+      `<text x="${num(c2)}" y="${num(metaY + 16)}" font-family="${FONT_SANS}" font-size="11.5" fill="#F7F6F2">B.Sc. Informatics · UNPAM</text>`,
+      `<text x="${num(innerX)}" y="${num(metaY + 46)}" font-family="${FONT_MONO}" font-size="8.5" letter-spacing="0.12em" fill="rgba(247,246,242,0.62)">GITHUB</text>`,
+      `<text x="${num(innerX)}" y="${num(metaY + 62)}" font-family="${FONT_MONO}" font-size="11" fill="#F7F6F2">roxymayford ↗</text>`,
+      `<text x="${num(c2)}" y="${num(metaY + 46)}" font-family="${FONT_MONO}" font-size="8.5" letter-spacing="0.12em" fill="rgba(247,246,242,0.62)">INSTAGRAM</text>`,
+      `<text x="${num(c2)}" y="${num(metaY + 62)}" font-family="${FONT_MONO}" font-size="11" fill="#F7F6F2">@raihanmeilanoo ↗</text>`
+    ].join('');
+  } else {
+    const colW = innerW / 4;
+    const cols = [
+      { k: 'ROLE', v: 'FDE · AI · Fullstack', mono: false },
+      { k: 'STUDY', v: 'B.Sc. Informatics · UNPAM', mono: false },
+      { k: 'GITHUB', v: 'roxymayford ↗', mono: true },
+      { k: 'INSTAGRAM', v: '@raihanmeilanoo ↗', mono: true }
+    ];
+    metaMarkup = cols.map((c, idx) => {
+      const cx0 = innerX + idx * colW;
+      return [
+        `<text x="${num(cx0)}" y="${num(metaY)}" font-family="${FONT_MONO}" font-size="9" letter-spacing="0.12em" fill="rgba(247,246,242,0.62)">${c.k}</text>`,
+        `<text x="${num(cx0)}" y="${num(metaY + 18)}" font-family="${c.mono ? FONT_MONO : FONT_SANS}" font-size="12.5" fill="#F7F6F2">${esc(c.v)}</text>`
+      ].join('');
+    }).join('');
+  }
+
+  const footLineY = r.y + r.h - 26;
+  const bottomBar = [
+    `<line x1="${num(innerX)}" y1="${num(footLineY - 12)}" x2="${num(innerX + innerW)}" y2="${num(footLineY - 12)}" stroke="rgba(247,246,242,0.18)" stroke-width="0.9"/>`,
+    `<text x="${num(innerX)}" y="${num(footLineY + 6)}" font-family="${FONT_MONO}" font-size="${mobile ? 9 : 10}" fill="rgba(247,246,242,0.88)">${esc(profile.fullName)}</text>`,
+    `<text x="${num(innerX + innerW)}" y="${num(footLineY + 6)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${mobile ? 9 : 10}" letter-spacing="0.08em" fill="rgba(247,246,242,0.74)">TANGERANG, ID</text>`
+  ].join('');
+
+  return svgDoc({
+    w: W,
+    h: H,
+    label: `Contact Raihan Shandi Adrida Meilano — raihan.s.a.meilano@gmail.com`,
+    fonts: ['serif', 'geist', 'mono'],
+    defs: pl.defs,
+    body: pl.markup + topMast + heading + ruler + metaMarkup + bottomBar
+  });
+}
+
+// ============================================================================
+// README.md generator
+// ============================================================================
+function pictureBlock(basePath, name, alt, href = null) {
+  const pic = [
     `<picture>`,
-    `  <source media="(prefers-color-scheme: dark)" srcset="assets/svg/comm-${comm.key}-dark.svg" />`,
-    `  <img src="assets/svg/comm-${comm.key}-light.svg" alt="${comm.label}: ${comm.display}" width="188" />`,
-    `</picture>`,
-    `</a>`
-  ].join('\n');
+    `<source media="(prefers-color-scheme: dark) and (min-width: 1012px)" srcset="${basePath}/${name}-dark.svg" />`,
+    `<source media="(prefers-color-scheme: light) and (min-width: 1012px)" srcset="${basePath}/${name}-light.svg" />`,
+    `<source media="(prefers-color-scheme: dark)" srcset="${basePath}/${name}-dark-mobile.svg" />`,
+    `<img src="${basePath}/${name}-light-mobile.svg" width="100%" alt="${esc(alt)}" />`,
+    `</picture>`
+  ].join('');
+  return href ? `<a href="${href}">${pic}</a>` : pic;
+}
+
+function commBlock(item) {
+  return `<a href="${item.href}"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/svg/comm-${item.key}-dark.svg" /><img src="assets/svg/comm-${item.key}-light.svg" width="188" alt="${esc(item.label)}: ${esc(item.display)}" /></picture></a>`;
 }
 
 function buildReadme() {
-  const sections = [
-    `<div align="center">`,
-    ``,
-    `<a href="https://raihanmeilano.vercel.app">`,
-    pictureTag({
-      base: 'assets/svg',
-      name: 'hero',
-      alt: `${profile.name} — ${profile.headline}`
-    }),
-    `</a>`,
-    ``,
-    `<a href="https://raihanmeilano.vercel.app">`,
-    pictureTag({
-      base: LIVE_BASE,
-      name: 'record',
-      alt: `Dossier — ${profile.name} (${profile.handle})`
-    }),
-    `</a>`,
-    ``,
-    pictureTag({
-      base: LIVE_BASE,
-      name: 'stats',
-      alt: 'Field Data — Shipped Apps, Edge CV mAP50, Contributions, and Public Repos'
-    }),
-    ``,
-    pictureTag({
-      base: 'assets/svg',
-      name: 'header-loadout',
-      alt: '01 — Loadout'
-    }),
-    ``,
-    pictureTag({
-      base: 'assets/svg',
-      name: 'loadout',
-      alt: 'Loadout — 30 Technical Items Equipped'
-    }),
-    ``,
-    pictureTag({
-      base: 'assets/svg',
-      name: 'header-languages',
-      alt: '02 — Most Used Languages'
-    }),
-    ``,
-    `<a href="https://github.com/${profile.handle}">`,
-    pictureTag({
-      base: LIVE_BASE,
-      name: 'languages',
-      alt: 'Most Used Languages — Live GitHub Telemetry'
-    }),
-    `</a>`,
-    ``,
-    pictureTag({
-      base: 'assets/svg',
-      name: 'header-heatmap',
-      alt: '03 — Thermal Activity'
-    }),
-    ``,
-    `<a href="https://github.com/${profile.handle}">`,
-    pictureTag({
-      base: LIVE_BASE,
-      name: 'heatmap',
-      alt: 'Thermal Activity — Bencho Neon Contribution Heatmap'
-    }),
-    `</a>`,
-    ``,
-    pictureTag({
-      base: 'assets/svg',
-      name: 'header-comms',
-      alt: '04 — Comms'
-    }),
-    ``,
-    `<p align="center">`,
-    profile.comms.map(commPictureTag).join('&nbsp;\n'),
-    `</p>`,
-    ``,
-    pictureTag({
-      base: 'assets/svg',
-      name: 'footer',
-      alt: `${profile.footer.title} — ${profile.footer.subtitle}`
-    }),
-    ``,
-    `</div>`,
-    ``
-  ];
-
-  return sections.join('\n');
+  return [
+    '<!-- ════════════════════════════════════════════════════════════════════',
+    '     PROFILE : roxymayford (Raihan Shandi Adrida Meilano)',
+    '     THEME   : Electric Cobalt + Warm Dusk Sand 8x8 Bayer Dither (porto-new)',
+    '     Drawn by scripts/render.mjs from scripts/data/profile.mjs & activity.json.',
+    '     ════════════════════════════════════════════════════════════════════ -->',
+    '',
+    pictureBlock('assets/svg', 'hero', `${profile.name} — Forward Deployed Engineer & AI Engineer`, 'https://raihanmeilano.vercel.app'),
+    '',
+    pictureBlock(OUTPUT_RAW_BASE, 'record', `Dossier: ${profile.fullName} — Forward Deployed Engineer & AI Engineer`, 'https://raihanmeilano.vercel.app'),
+    '',
+    pictureBlock(OUTPUT_RAW_BASE, 'stats', 'Field data: 5 Shipped Apps, 95.26% YOLO26n mAP50, live GitHub contributions, public repositories'),
+    '',
+    pictureBlock('assets/svg', 'header-loadout', '02 / Stack & Tools'),
+    '',
+    pictureBlock('assets/svg', 'loadout', 'Tech stack loadout: Languages, Web & Backend, AI/ML & Local LLM, Mobile, Data & Infrastructure'),
+    '',
+    pictureBlock('assets/svg', 'header-languages', '03 / Most Used Languages'),
+    '',
+    pictureBlock(OUTPUT_RAW_BASE, 'languages', 'Most Used Languages across owned and allowlisted repositories, noise-filtered', 'https://github.com/roxymayford'),
+    '',
+    pictureBlock('assets/svg', 'header-heatmap', '04 / Thermal Activity'),
+    '',
+    pictureBlock(OUTPUT_RAW_BASE, 'heatmap', 'Bencho Neon thermal contribution heatmap over 8x8 Bayer stipple, refreshed nightly', 'https://github.com/roxymayford'),
+    '',
+    pictureBlock('assets/svg', 'header-comms', '05 / Contact'),
+    '',
+    '<p align="center">',
+    ...profile.comms.map(commBlock),
+    '</p>',
+    '',
+    pictureBlock('assets/svg', 'footer', `Get in touch — ${profile.fullName} — raihan.s.a.meilano@gmail.com`, 'mailto:raihan.s.a.meilano@gmail.com'),
+    ''
+  ].join('\n');
 }
 
 // ============================================================================
-// MAIN
+// Write all 52 SVGs + README.md
 // ============================================================================
-function writeCardVariants(dir, name, renderFn) {
-  const variants = [
-    { suffix: 'dark', theme: 'dark', mobile: false },
-    { suffix: 'light', theme: 'light', mobile: false },
-    { suffix: 'dark-mobile', theme: 'dark', mobile: true },
-    { suffix: 'light-mobile', theme: 'light', mobile: true }
-  ];
+function writeCard4(dir, name, renderFn) {
   let count = 0;
-  for (const v of variants) {
-    const svg = renderFn(v.theme, v.mobile);
-    writeFileSync(join(dir, `${name}-${v.suffix}.svg`), svg, 'utf8');
-    count += 1;
+  for (const theme of ['dark', 'light']) {
+    writeFileSync(join(dir, `${name}-${theme}.svg`), renderFn(theme, false), 'utf8');
+    writeFileSync(join(dir, `${name}-${theme}-mobile.svg`), renderFn(theme, true), 'utf8');
+    count += 2;
   }
   return count;
 }
@@ -1192,46 +996,39 @@ function main() {
   let staticCount = 0;
   let liveCount = 0;
 
-  // Static cards -> assets/svg/
-  staticCount += writeCardVariants(STATIC_DIR, 'hero', renderHero);
-  staticCount += writeCardVariants(STATIC_DIR, 'header-loadout', (t, m) =>
-    renderSectionHeader('01', 'Loadout', 'STACK', t, m)
+  staticCount += writeCard4(STATIC_DIR, 'hero', renderHero);
+  staticCount += writeCard4(STATIC_DIR, 'header-loadout', (t, m) =>
+    renderSectionHeader(t, m, { numLabel: '02', title: 'Stack & Tools', rightLabel: '30+ Tools', mood: 'stack', seed: 2.0 })
   );
-  staticCount += writeCardVariants(STATIC_DIR, 'header-languages', (t, m) =>
-    renderSectionHeader('02', 'Most Used Languages', 'TELEMETRY', t, m)
+  staticCount += writeCard4(STATIC_DIR, 'loadout', renderLoadout);
+  staticCount += writeCard4(STATIC_DIR, 'header-languages', (t, m) =>
+    renderSectionHeader(t, m, { numLabel: '03', title: 'Most Used Languages', rightLabel: 'Telemetry', mood: 'languages', seed: 3.1 })
   );
-  staticCount += writeCardVariants(STATIC_DIR, 'header-heatmap', (t, m) =>
-    renderSectionHeader('03', 'Thermal Activity', 'LIVE LOG', t, m)
+  staticCount += writeCard4(STATIC_DIR, 'header-heatmap', (t, m) =>
+    renderSectionHeader(t, m, { numLabel: '04', title: 'Activity', rightLabel: 'Live Log', mood: 'activity', seed: 3.9 })
   );
-  staticCount += writeCardVariants(STATIC_DIR, 'header-comms', (t, m) =>
-    renderSectionHeader('04', 'Comms', 'LINKS', t, m)
+  staticCount += writeCard4(STATIC_DIR, 'header-comms', (t, m) =>
+    renderSectionHeader(t, m, { numLabel: '05', title: 'Contact', rightLabel: 'Direct Links', mood: 'footer', seed: 5.0 })
   );
-  staticCount += writeCardVariants(STATIC_DIR, 'loadout', renderLoadout);
-  staticCount += writeCardVariants(STATIC_DIR, 'footer', renderFooter);
+  staticCount += writeCard4(STATIC_DIR, 'footer', renderFooter);
 
-  for (const comm of profile.comms) {
+  for (const item of profile.comms) {
     for (const theme of ['dark', 'light']) {
-      writeFileSync(
-        join(STATIC_DIR, `comm-${comm.key}-${theme}.svg`),
-        renderCommCard(comm, theme),
-        'utf8'
-      );
+      writeFileSync(join(STATIC_DIR, `comm-${item.key}-${theme}.svg`), renderCommCard(theme, item), 'utf8');
       staticCount += 1;
     }
   }
 
-  // Live cards -> live/
-  liveCount += writeCardVariants(LIVE_DIR, 'record', renderRecord);
-  liveCount += writeCardVariants(LIVE_DIR, 'stats', renderStats);
-  liveCount += writeCardVariants(LIVE_DIR, 'languages', renderLanguages);
-  liveCount += writeCardVariants(LIVE_DIR, 'heatmap', renderHeatmap);
+  liveCount += writeCard4(LIVE_DIR, 'record', renderRecord);
+  liveCount += writeCard4(LIVE_DIR, 'stats', renderStats);
+  liveCount += writeCard4(LIVE_DIR, 'languages', renderLanguages);
+  liveCount += writeCard4(LIVE_DIR, 'heatmap', renderHeatmap);
 
-  // Rewrite README.md
   writeFileSync(join(ROOT, 'README.md'), buildReadme(), 'utf8');
 
   console.log(`Rendered ${staticCount} static SVGs -> assets/svg/`);
   console.log(`Rendered ${liveCount} live SVGs   -> live/`);
-  console.log(`Updated README.md`);
+  console.log('Updated README.md');
 }
 
 main();

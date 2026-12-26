@@ -1,3 +1,5 @@
+import { renderFbmBayerRgba } from './bayer.mjs';
+
 // Bencho Neon Thermal Metaball Contribution Heatmap renderer & activity stats.
 // Pure Node.js ESM — returns raw RGBA Uint8ClampedArray + layout metadata.
 
@@ -289,8 +291,8 @@ function precomputeAllBallsField(cols, cells, range) {
     const cy = padY + (cell.row + 0.5) * cellPx;
 
     const sigma = hasContrib
-      ? cellPx * (0.252 + 0.092 * cell.norm)
-      : cellPx * 0.228;
+      ? cellPx * (range === '52w' ? 0.265 + 0.098 * cell.norm : 0.256 + 0.094 * cell.norm)
+      : cellPx * (range === '52w' ? 0.232 : 0.228);
     const invTwoSigma2 = 1 / (2 * sigma * sigma);
     const cutoffR = Math.ceil(sigma * 3.25);
 
@@ -379,33 +381,45 @@ function precomputeAllBallsField(cols, cells, range) {
 }
 
 function fillBayerBackdrop(rgba, width, height, theme) {
-  const isLight = theme === 'light';
+  // Composite smoked neutral 8x8 Bayer stipple over the live Cobalt FBM Bayer atmosphere
+  // with bg-[#161922]/42 veil — exact 100% match to ThermalContributionHeatmap.tsx (803d.jpg)
+  const coarseW = Math.max(48, Math.round(width / 2));
+  const coarseH = Math.max(24, Math.round(height / 2));
+  const cobaltBg = renderFbmBayerRgba('activity', coarseW, coarseH, {
+    seed: theme === 'light' ? 2.75 : 2.4
+  });
 
-  // Dark: #101522 base with subtle [132,138,150] / [188,194,206] Bayer stipple
-  // Light: #E5DFD3 base with subtle [148,142,130] Bayer stipple
-  const baseR = isLight ? 229 : 16;
-  const baseG = isLight ? 223 : 21;
-  const baseB = isLight ? 211 : 34;
+  const veilR = 22;
+  const veilG = 25;
+  const veilB = 34;
 
-  const midR = isLight ? 148 : 132;
-  const midG = isLight ? 142 : 138;
-  const midB = isLight ? 130 : 150;
-  const midAlpha = isLight ? 42 / 255 : 56 / 255;
+  const midR = 132;
+  const midG = 138;
+  const midB = 150;
+  const midAlpha = 56 / 255;
 
-  const ashR = isLight ? 128 : 188;
-  const ashG = isLight ? 122 : 194;
-  const ashB = isLight ? 110 : 206;
-  const ashAlpha = isLight ? 56 / 255 : 74 / 255;
+  const ashR = 188;
+  const ashG = 194;
+  const ashB = 206;
+  const ashAlpha = 74 / 255;
 
   for (let y = 0; y < height; y++) {
     const v = (y + 0.5) / height;
     const by = (y & 7) << 3;
+    const sy = Math.min(coarseH - 1, y >> 1);
     const row = y * width;
 
     for (let x = 0; x < width; x++) {
       const u = (x + 0.5) / width;
-      const threshold = BAYER_8[by + (x & 7)];
+      const sx = Math.min(coarseW - 1, x >> 1);
+      const cOff = (sy * coarseW + sx) << 2;
 
+      // Cobalt FBM Bayer atmosphere softened by 0.42 dark stage veil
+      let r = cobaltBg[cOff] * 0.58 + veilR * 0.42;
+      let g = cobaltBg[cOff + 1] * 0.58 + veilG * 0.42;
+      let b = cobaltBg[cOff + 2] * 0.58 + veilB * 0.42;
+
+      const threshold = BAYER_8[by + (x & 7)];
       const cx = (u - 0.5) * 1.25;
       const cy = (v - 0.5) * 1.15;
       const radial = smoothstep(0.14, 0.94, Math.hypot(cx, cy));
@@ -416,26 +430,22 @@ function fillBayerBackdrop(rgba, width, height, theme) {
       const midField = clamp01(0.28 + radial * 0.50 + drift);
       const ashField = clamp01((radial - 0.28) * 0.56 + drift * 0.35);
 
-      let r = baseR;
-      let g = baseG;
-      let b = baseB;
-
       if (ashField > threshold + 0.14) {
         const inv = 1 - ashAlpha;
-        r = Math.round(baseR * inv + ashR * ashAlpha);
-        g = Math.round(baseG * inv + ashG * ashAlpha);
-        b = Math.round(baseB * inv + ashB * ashAlpha);
+        r = r * inv + ashR * ashAlpha;
+        g = g * inv + ashG * ashAlpha;
+        b = b * inv + ashB * ashAlpha;
       } else if (midField > threshold) {
         const inv = 1 - midAlpha;
-        r = Math.round(baseR * inv + midR * midAlpha);
-        g = Math.round(baseG * inv + midG * midAlpha);
-        b = Math.round(baseB * inv + midB * midAlpha);
+        r = r * inv + midR * midAlpha;
+        g = g * inv + midG * midAlpha;
+        b = b * inv + midB * midAlpha;
       }
 
       const off = (row + x) << 2;
-      rgba[off] = r;
-      rgba[off + 1] = g;
-      rgba[off + 2] = b;
+      rgba[off] = Math.round(r);
+      rgba[off + 1] = Math.round(g);
+      rgba[off + 2] = Math.round(b);
       rgba[off + 3] = 255;
     }
   }
@@ -486,10 +496,10 @@ export function renderThermalHeatmapRgba(
   const rgba = new Uint8ClampedArray(width * height * 4);
   fillBayerBackdrop(rgba, width, height, safeTheme);
 
-  // 0-commit ball matte color: #AEB3BD (dark) or #ABA59A (light)
-  const grayR = safeTheme === 'light' ? 171 : 174;
-  const grayG = safeTheme === 'light' ? 165 : 179;
-  const grayB = safeTheme === 'light' ? 154 : 189;
+  // 0-commit ball matte color: #AEB3BD (exact porto-new match across dark & light)
+  const grayR = 174;
+  const grayG = 179;
+  const grayB = 189;
 
   for (let k = 0; k < activeIndices.length; k++) {
     const idx = activeIndices[k];
