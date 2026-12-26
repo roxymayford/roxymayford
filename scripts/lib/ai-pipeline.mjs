@@ -3,6 +3,7 @@ import { toDataUri } from './png.mjs';
 import {
   FONT_MONO,
   FONT_SANS,
+  FONT_SERIF,
   ditherPlate,
   esc,
   frame,
@@ -28,77 +29,105 @@ function hash2(px, py) {
 }
 
 /**
- * Generates a fine-grain 8x8 Bayer ordered-dithered Editorial Geological Volcano Poster
- * for MY AI PIPELINE:
- * - 5-stop smooth editorial sunset sky (#D97828 -> #E59438 -> #F0B24F -> #F7CE76 -> #FCE3A4)
- * - Sculpted multi-lobe billowing eruption mushroom cap + leftward wind-swept plume + tephra curtain
- * - Graceful concave stratovolcano cone with branching left molten lava flow & right pyroclastic surge
- * - 4 distinct 3D cutaway geological strata bands (Slate-Indigo, Mineral Teal, Terracotta, Olive-Umber)
- *   with a subtle 1px 3D corner bevel + deep basalt floor cradling the glowing magma chamber & conduit
+ * Generates a fine-grain 8x8 Bayer ordered-dithered Volcanic Risograph Atlas plate:
+ * - 5-stop warm Terracotta-Apricot Dawn -> Parchment Cream sky (#B85D32 -> #F8E5CC)
+ * - Sculpted 7-lobe organic cumulonimbus eruption anvil plume (deep volcanic slate-blue + sunlit rim)
+ * - Wind-slanted warm parchment tephra ashfall curtain
+ * - Clean concave Mount Merapi/Fuji stratovolcano cone (sunlit ash-ivory left, basalt taupe right,
+ *   zero boxy blocks), meandering molten left lava flow, billowing smoky wine-slate right pyroclastic surge
+ * - 4 deep mineral geological cutaway strata (Prussian Indigo, Verdigris Teal, Burnt Sienna, Peat Umber)
+ *   over Obsidian Basalt with organic magma chamber & subtle molten feeder sills
  */
 export function volcanicStrataBayerPlate(width, height, { mobile = false, seed = 6.2 } = {}) {
   const rgba = new Uint8Array(width * height * 4);
 
   const frameObsidian = [17, 21, 32];    // #111520
 
-  // 5-stop refined editorial sunset sky (close-luminance steps for smooth Bayer risograph feel)
+  // 5-stop refined Terracotta-Apricot Dawn -> Parchment Cream sky
   const skyStops = [
-    [217, 120, 40],  // #D97828
-    [229, 148, 56],  // #E59438
-    [240, 178, 79],  // #F0B24F
-    [247, 206, 118], // #F7CE76
-    [252, 227, 164]  // #FCE3A4
+    [184, 93, 50],   // #B85D32
+    [212, 130, 78],  // #D4824E
+    [230, 169, 113], // #E6A971
+    [242, 204, 160], // #F2CCA0
+    [248, 229, 204]  // #F8E5CC
   ];
 
-  const tephraLight   = [239, 232, 216]; // #EFE8D8
-  const tephraMid     = [219, 212, 197]; // #DBD4C5
+  const tephraLight   = [239, 231, 216]; // #EFE7D8
+  const tephraMid     = [221, 212, 194]; // #DDD4C2
 
-  const plumeShadow   = [63, 70, 84];    // #3F4654
-  const plumeDark     = [94, 103, 120];  // #5E6778
-  const plumeMid      = [132, 142, 159]; // #848E9F
-  const plumeLight    = [174, 182, 196]; // #AEB6C4
+  // Deep Volcanic Slate-Blue Cumulonimbus Plume
+  const plumeDeep     = [38, 46, 61];    // #262E3D
+  const plumeDark     = [62, 73, 93];    // #3E495D
+  const plumeMid      = [99, 112, 135];  // #637087
+  const plumeLight    = [155, 167, 186]; // #9BA7BA
+  const plumeRim      = [197, 206, 219]; // #C5CEDB
 
-  const coneLight     = [236, 228, 211]; // #ECE4D3
-  const coneMid       = [214, 204, 180]; // #D6CCB4
-  const coneRib       = [184, 172, 148]; // #B8AC94
-  const ridgeDark     = [58, 70, 42];    // #3A462A
-  const ridgeMid      = [82, 96, 58];    // #52603A
+  // Sculpted Stratovolcano Cone (Ash-Ivory left, Basalt Taupe right, Obsidian Crater Lip)
+  const coneSunHi     = [237, 229, 214]; // #EDE5D6
+  const coneSunMid    = [214, 203, 183]; // #D6CBB7
+  const coneShadeHi   = [184, 173, 155]; // #B8AD9B
+  const coneShadeLo   = [150, 140, 125]; // #968C7D
+  const craterLip     = [54, 51, 47];    // #36332F
 
-  const lavaRed       = [214, 51, 41];   // #D63329
-  const lavaBright    = [255, 138, 54];  // #FF8A36
-  const lavaCore      = [255, 224, 132]; // #FFE084
+  // Molten Lava Rivulet (15 TOOL CALLS)
+  const lavaRed       = [200, 45, 36];   // #C82D24
+  const lavaBright    = [242, 116, 53];  // #F27435
+  const lavaCore      = [255, 224, 148]; // #FFE094
 
-  const pyroDark      = [92, 58, 68];    // #5C3A44
-  const pyroMid       = [148, 62, 74];   // #943E4A
-  const pyroRim       = [184, 166, 164]; // #B8A6A4
+  // Billowing Right Pyroclastic Surge (FLANK VENT · BLOCKED)
+  const pyroDark      = [79, 45, 55];    // #4F2D37
+  const pyroMid       = [143, 53, 68];   // #8F3544
+  const pyroRim       = [181, 158, 157]; // #B59E9D
 
-  // 4 Distinct Geological Cutaway Strata (Top L4 -> Bottom L1 + Basalt Mantle)
-  const indigoA       = [43, 62, 94];    // #2B3E5E (L4: Auto-Context & Trim)
-  const indigoB       = [58, 81, 120];   // #3A5178
-  const tealA         = [31, 86, 104];   // #1F5668 (L3: Hybrid RAG & Memory)
-  const tealB         = [46, 114, 135];  // #2E7287
-  const terraA        = [154, 74, 40];   // #9A4A28 (L2: Vector DB pgvector)
-  const terraB        = [186, 97, 57];   // #BA6139
-  const umberA        = [84, 74, 50];    // #544A32 (L1: Data & Embedding)
-  const umberB        = [110, 96, 66];   // #6E6042
-  const basaltA       = [36, 33, 30];    // #24211E (Deep Basalt Mantle)
-  const basaltB       = [51, 47, 43];    // #332F2B
-  const seamPale      = [221, 210, 190]; // #DDD2BE
+  // 4 Deep Mineral Print Strata
+  const indigoA       = [30, 50, 82];    // #1E3252 (L4: Auto-Context & Trim)
+  const indigoB       = [43, 70, 112];   // #2B4670
+  const tealA         = [26, 75, 92];    // #1A4B5C (L3: Hybrid RAG & Memory)
+  const tealB         = [38, 101, 122];  // #26657A
+  const siennaA       = [140, 63, 35];   // #8C3F23 (L2: Vector DB pgvector)
+  const siennaB       = [168, 81, 48];   // #A85130
+  const umberA        = [71, 62, 44];    // #473E2C (L1: Data & Embedding)
+  const umberB        = [94, 82, 59];    // #5E523B
+  const basaltA       = [24, 26, 32];    // #181A20 (Obsidian Basalt Mantle)
+  const basaltB       = [37, 40, 48];    // #252830
+  const seamPale      = [224, 214, 196]; // #E0D6C4
 
-  const magmaWall     = [44, 24, 18];    // #2C1812
-  const magmaRed      = [232, 77, 20];   // #E84D14
-  const magmaOrange   = [255, 155, 38];  // #FF9B26
-  const magmaGold     = [255, 217, 102]; // #FFD966
-  const magmaCore     = [255, 244, 196]; // #FFF4C4
+  // Magma Chamber & Conduit
+  const magmaWall     = [45, 24, 18];    // #2D1812
+  const magmaRed      = [220, 77, 33];   // #DC4D21
+  const magmaOrange   = [245, 155, 56];  // #F59B38
+  const magmaGold     = [255, 217, 114]; // #FFD972
+  const magmaCore     = [255, 245, 204]; // #FFF5CC
 
   const totalH = mobile ? 604 : 544;
   const topBarV = 62 / totalH;
   const botBarV = (totalH - 28) / totalH;
 
   const peakU = mobile ? 0.55 : 0.56;
-  const craterPv = mobile ? 0.40 : 0.41;
-  const cutawayTopPv = mobile ? 0.58 : 0.60;
+  const craterPv = mobile ? 0.41 : 0.42;
+  const cutawayTopPv = mobile ? 0.59 : 0.60;
   const cornerU = mobile ? 0.43 : 0.41;
+
+  // 7 overlapping organic cumulonimbus anvil cloud lobes sweeping up & curving gently left
+  const cloudLobes = mobile
+    ? [
+        { cx: peakU - 0.02, cy: 0.16, rx: 0.19, ry: 0.095 },
+        { cx: peakU - 0.14, cy: 0.185, rx: 0.15, ry: 0.080 },
+        { cx: peakU + 0.09, cy: 0.195, rx: 0.12, ry: 0.070 },
+        { cx: peakU - 0.27, cy: 0.215, rx: 0.15, ry: 0.068 },
+        { cx: peakU - 0.40, cy: 0.230, rx: 0.16, ry: 0.062 },
+        { cx: peakU - 0.52, cy: 0.238, rx: 0.16, ry: 0.056 },
+        { cx: peakU - 0.08, cy: 0.240, rx: 0.12, ry: 0.058 }
+      ]
+    : [
+        { cx: peakU - 0.02, cy: 0.155, rx: 0.145, ry: 0.095 },
+        { cx: peakU - 0.13, cy: 0.180, rx: 0.125, ry: 0.080 },
+        { cx: peakU + 0.08, cy: 0.190, rx: 0.095, ry: 0.068 },
+        { cx: peakU - 0.25, cy: 0.205, rx: 0.125, ry: 0.068 },
+        { cx: peakU - 0.37, cy: 0.222, rx: 0.135, ry: 0.060 },
+        { cx: peakU - 0.50, cy: 0.232, rx: 0.140, ry: 0.054 },
+        { cx: peakU - 0.06, cy: 0.235, rx: 0.100, ry: 0.055 }
+      ];
 
   for (let y = 0; y < height; y++) {
     const v = (y + 0.5) / height;
@@ -108,7 +137,7 @@ export function volcanicStrataBayerPlate(width, height, { mobile = false, seed =
     for (let x = 0; x < width; x++) {
       const u = (x + 0.5) / width;
       const b = BAYER_8[by + (x & 7)];
-      const jitter = hash2(x, y) * 0.06 - 0.03;
+      const jitter = hash2(x, y) * 0.055 - 0.0275;
       const th = clamp01(b + jitter);
       const off = (row + x) << 2;
 
@@ -124,81 +153,111 @@ export function volcanicStrataBayerPlate(width, height, { mobile = false, seed =
       const du = u - peakU;
       const adu = Math.abs(du);
 
-      // 3D cutaway surface line: flat on left of cornerU, gently dipping on right
-      const dip = u > cornerU ? (u - cornerU) * 0.13 : 0;
+      // 3D cutaway surface line: flat left of cornerU, gently dipping right
+      const dip = u > cornerU ? (u - cornerU) * 0.12 : 0;
       const blockTopPv = cutawayTopPv + dip;
 
-      // Graceful concave stratovolcano silhouette (Mount Merapi / Fuji curve)
-      const halfCrater = mobile ? 0.030 : 0.022;
+      // Graceful concave stratovolcano silhouette
+      const halfCrater = mobile ? 0.028 : 0.021;
       const slopeD = Math.max(0, adu - halfCrater);
-      const coneSlopePv = craterPv + Math.pow(slopeD * (mobile ? 1.80 : 1.50), 0.88) * 0.46;
-      const craterDip = adu < halfCrater ? (1 - (adu / halfCrater) ** 2) * 0.012 : 0;
+      const coneSlopePv = craterPv + Math.pow(slopeD * (mobile ? 1.82 : 1.52), 0.86) * 0.44;
+      const craterDip = adu < halfCrater ? (1 - (adu / halfCrater) ** 2) * 0.010 : 0;
       const surfacePv = Math.min(blockTopPv, coneSlopePv + craterDip);
 
       let rgb;
 
-      // 1. Central magma conduit & bottom magma chamber
-      const conduitWiggle = Math.sin(pv * 26 + seed) * 0.003;
+      // 1. Central magma conduit + organic dome magma chamber + 2 delicate lateral feeder sills
+      const conduitWiggle = Math.sin(pv * 24 + seed) * 0.0028;
       const conduitCenterU = peakU + conduitWiggle;
       const distConduit = Math.abs(u - conduitCenterU);
-      const isChamberZone = pv > 0.855;
-      const chamberHalfW = isChamberZone
-        ? (mobile ? 0.028 : 0.020) + smoothstep(0.855, 0.99, pv) * (mobile ? 0.095 : 0.080)
-        : (mobile ? 0.018 : 0.013) + smoothstep(craterPv, 0.855, pv) * 0.007;
 
-      const inMagmaCore = pv >= craterPv - 0.008 && distConduit < chamberHalfW;
-      const inMagmaWall = pv >= craterPv && distConduit < chamberHalfW + 0.0055 && pv >= surfacePv - 0.01;
+      // Organic wide magma chamber dome at bottom
+      const chamberNorm = smoothstep(0.84, 0.99, pv);
+      const chamberHalfW =
+        (mobile ? 0.016 : 0.012) +
+        smoothstep(craterPv, 0.84, pv) * 0.007 +
+        Math.pow(chamberNorm, 1.35) * (mobile ? 0.105 : 0.088);
+
+      // 2 delicate lateral magma sills feeding from L2/L3 strata into the conduit
+      const sill1Pv = cutawayTopPv + (1 - cutawayTopPv) * 0.34;
+      const sill2Pv = cutawayTopPv + (1 - cutawayTopPv) * 0.56;
+      const inLeftSill1 =
+        u < conduitCenterU &&
+        u > conduitCenterU - (mobile ? 0.085 : 0.075) &&
+        Math.abs(pv - (sill1Pv + (conduitCenterU - u) * 0.14)) < 0.0045;
+      const inLeftSill2 =
+        u < conduitCenterU &&
+        u > conduitCenterU - (mobile ? 0.11 : 0.095) &&
+        Math.abs(pv - (sill2Pv - (conduitCenterU - u) * 0.10)) < 0.0045;
+
+      const inMagmaCore =
+        (pv >= craterPv - 0.008 && distConduit < chamberHalfW) || inLeftSill1 || inLeftSill2;
+      const wallPad = 1.15 / width;
+      const inMagmaWall =
+        pv >= craterPv &&
+        distConduit < chamberHalfW + wallPad &&
+        pv >= surfacePv - 0.008;
 
       if (inMagmaCore) {
-        const coreRatio = 1 - distConduit / Math.max(0.005, chamberHalfW);
-        if (coreRatio > 0.72 + th * 0.22) {
-          rgb = magmaCore;
-        } else if (coreRatio > 0.42 + th * 0.28) {
-          rgb = magmaGold;
-        } else if (coreRatio > 0.16 + th * 0.28) {
-          rgb = magmaOrange;
+        if (inLeftSill1 || inLeftSill2) {
+          const sillFade = clamp01(1 - (conduitCenterU - u) / 0.10);
+          rgb = sillFade > th ? magmaGold : magmaRed;
         } else {
-          rgb = magmaRed;
+          const coreRatio = 1 - distConduit / Math.max(0.005, chamberHalfW);
+          if (coreRatio > 0.72 + th * 0.22) {
+            rgb = magmaCore;
+          } else if (coreRatio > 0.42 + th * 0.28) {
+            rgb = magmaGold;
+          } else if (coreRatio > 0.16 + th * 0.28) {
+            rgb = magmaOrange;
+          } else {
+            rgb = magmaRed;
+          }
         }
       } else if (inMagmaWall) {
         rgb = magmaWall;
       } else if (pv >= blockTopPv) {
         // 2. Inside 4-Layer 3D Geological Cutaway Strata Block
         const depthPv = (pv - blockTopPv) / Math.max(0.05, 1 - blockTopPv);
-        const wave = Math.sin(u * 13 + 0.6) * 0.010;
-        const dStrat = clamp01(depthPv + wave);
+        const foldWave = Math.sin(u * 12 + 0.6) * 0.011 + Math.cos(u * 5.5) * 0.006;
+        const dStrat = clamp01(depthPv + foldWave);
 
-        const isTopRim = (pv - blockTopPv) < 0.0065;
-        const seam1 = Math.abs(dStrat - 0.22) < 0.010;
-        const seam2 = Math.abs(dStrat - 0.44) < 0.010;
-        const seam3 = Math.abs(dStrat - 0.66) < 0.010;
-        const seam4 = Math.abs(dStrat - 0.86) < 0.010;
+        const isTopRim = (pv - blockTopPv) < 0.0055;
+        const seam1 = Math.abs(dStrat - 0.22) < 0.0085;
+        const seam2 = Math.abs(dStrat - 0.44) < 0.0085;
+        const seam3 = Math.abs(dStrat - 0.66) < 0.0085;
+        const seam4 = Math.abs(dStrat - 0.86) < 0.0085;
 
-        const grain = clamp01(0.44 + fbm(u * 11 + seed, pv * 15) * 0.32 - 0.15);
+        const grain = clamp01(0.44 + fbm(u * 12 + seed, pv * 16) * 0.32 - 0.15);
 
         if (isTopRim || seam1 || seam2 || seam3 || seam4) {
           rgb = seamPale;
         } else if (dStrat < 0.22) {
-          // L4: AUTO-CONTEXT & TRIM — Mineral Slate-Indigo
+          // L4: AUTO-CONTEXT & TRIM — Deep Prussian Indigo
           rgb = grain > th ? indigoB : indigoA;
         } else if (dStrat < 0.44) {
-          // L3: HYBRID RAG & MEMORY — Deep Mineral Teal
+          // L3: HYBRID RAG & MEMORY — Deep Verdigris Teal
           rgb = grain > th ? tealB : tealA;
         } else if (dStrat < 0.66) {
-          // L2: VECTOR DB (pgvector) — Warm Terracotta Clay
-          rgb = grain > th ? terraB : terraA;
+          // L2: VECTOR DB (pgvector) — Burnt Sienna Clay
+          rgb = grain > th ? siennaB : siennaA;
         } else if (dStrat < 0.86) {
-          // L1: DATA & EMBEDDING — Olive-Umber Shale
+          // L1: DATA & EMBEDDING — Warm Peat Umber
           rgb = grain > th ? umberB : umberA;
         } else {
-          // Deep Basalt Mantle Floor
-          rgb = grain > th ? basaltB : basaltA;
+          // Deep Obsidian Basalt Mantle with subtle thermal glow around magma chamber
+          const chamberHalo = Math.exp(-Math.hypot((u - peakU) * 7.5, (pv - 0.94) * 9.5) * 1.6);
+          if (chamberHalo > 0.26 + th * 0.42) {
+            rgb = magmaWall;
+          } else {
+            rgb = grain > th ? basaltB : basaltA;
+          }
         }
 
-        // Subtle 1px 3D corner bevel + gentle right-face isometric shade
+        // Subtle 1px 3D corner bevel + gentle right-face isometric shade (strictly inside block)
         const cornerDist = Math.abs(u - cornerU);
-        const isBevel = cornerDist < (1.15 / width);
-        const shade = isBevel ? 0.62 : (u > cornerU && !isTopRim ? 0.85 : 1.0);
+        const isBevel = cornerDist < (1.05 / width);
+        const shade = isBevel ? 0.72 : (u > cornerU && !isTopRim ? 0.86 : 1.0);
         if (shade < 1.0) {
           rgb = [
             Math.round(rgb[0] * shade),
@@ -207,129 +266,124 @@ export function volcanicStrataBayerPlate(width, height, { mobile = false, seed =
           ];
         }
       } else if (pv >= surfacePv) {
-        // 3. Sculpted Concave Volcano Cone Slopes
+        // 3. Sculpted Concave Volcano Cone Slopes (Zero blocky green rectangles!)
         const slopeFrac = clamp01((pv - craterPv) / Math.max(0.05, blockTopPv - craterPv));
-        const nSlope = fbm(u * 16 + seed, pv * 18);
+        const nSlope = fbm(u * 15 + seed, pv * 17);
 
-        // Main left molten lava channel + lower fork (15 TOOL CALLS)
-        const leftDist = Math.max(0, peakU - u - 0.018);
-        const lavaMainPv = craterPv + 0.016 + Math.pow(leftDist * (mobile ? 1.78 : 1.48), 0.90) * 0.47;
+        // Organic meandering left molten lava flow + lower fork (15 TOOL CALLS)
+        const leftDist = Math.max(0, peakU - u - 0.016);
+        const meander = Math.sin(leftDist * 36) * 0.004;
+        const lavaMainPv = craterPv + 0.014 + Math.pow(leftDist * (mobile ? 1.80 : 1.50), 0.88) * 0.45 + meander;
+        const lavaW = 0.009 + slopeFrac * 0.007;
         const onLavaMain =
-          u < peakU - 0.020 &&
-          u > (mobile ? 0.16 : 0.23) &&
-          Math.abs(pv - lavaMainPv) < (0.012 + slopeFrac * 0.008);
+          u < peakU - 0.018 &&
+          u > (mobile ? 0.16 : 0.24) &&
+          Math.abs(pv - lavaMainPv) < lavaW;
 
-        // Secondary smaller lower lava fork
-        const lavaForkPv = lavaMainPv + Math.max(0, leftDist - 0.12) * 0.28;
+        const lavaForkPv = lavaMainPv + Math.max(0, leftDist - 0.11) * 0.26;
         const onLavaFork =
-          leftDist > 0.12 &&
-          u > (mobile ? 0.22 : 0.28) &&
-          Math.abs(pv - lavaForkPv) < 0.007;
+          leftDist > 0.11 &&
+          u > (mobile ? 0.22 : 0.29) &&
+          Math.abs(pv - lavaForkPv) < 0.0055;
 
-        // Right slope pyroclastic flank surge (FLANK VENT · BLOCKED)
-        const rightDist = Math.max(0, u - peakU - 0.020);
-        const pyroCenterPv = craterPv + 0.022 + Math.pow(rightDist * (mobile ? 1.82 : 1.52), 0.94) * 0.56;
-        const pyroHalfW = 0.022 + slopeFrac * 0.022;
+        // Organic billowing right pyroclastic surge (overlapping rolling cloud puffs along right flank)
+        const rightDist = Math.max(0, u - peakU - 0.018);
+        const pyroPathPv = craterPv + 0.018 + Math.pow(rightDist * (mobile ? 1.82 : 1.52), 0.90) * 0.50;
+        const pyroPuff = Math.sin(rightDist * 42 + nSlope * 4.0) * 0.008;
+        const pyroHalfW = (0.016 + slopeFrac * 0.022) * (1 - smoothstep(0.18, 0.26, rightDist) * 0.55);
         const onRightPyro =
-          u > peakU + 0.022 &&
-          u < (mobile ? 0.86 : 0.79) &&
-          Math.abs(pv - pyroCenterPv) < pyroHalfW;
+          u > peakU + 0.020 &&
+          u < (mobile ? 0.85 : 0.78) &&
+          Math.abs(pv - (pyroPathPv + pyroPuff)) < pyroHalfW;
 
-        const isOutline = (pv - surfacePv) < 0.0055;
-
-        if (isOutline) {
-          rgb = ridgeDark;
-        } else if (onLavaMain || onLavaFork) {
+        if (onLavaMain || onLavaFork) {
           const distCenter = onLavaMain ? Math.abs(pv - lavaMainPv) : Math.abs(pv - lavaForkPv);
-          const lavaHeat = clamp01(0.65 + nSlope * 0.28 - distCenter * 24);
+          const lavaHeat = clamp01(0.68 + nSlope * 0.26 - distCenter * 28);
           if (lavaHeat > 0.72 + th * 0.25) {
             rgb = lavaCore;
-          } else if (lavaHeat > 0.35 + th * 0.30) {
+          } else if (lavaHeat > 0.34 + th * 0.30) {
             rgb = lavaBright;
           } else {
             rgb = lavaRed;
           }
         } else if (onRightPyro) {
-          const pEdge = Math.abs(pv - pyroCenterPv) / Math.max(0.01, pyroHalfW);
-          if (pEdge > 0.78) {
+          const pEdge = Math.abs(pv - (pyroPathPv + pyroPuff)) / Math.max(0.01, pyroHalfW);
+          if (pEdge > 0.74) {
             rgb = pyroRim;
           } else {
             rgb = nSlope > th ? pyroMid : pyroDark;
           }
-        } else if (adu < (mobile ? 0.075 : 0.060) && slopeFrac < 0.62) {
-          rgb = nSlope > th ? ridgeMid : ridgeDark;
         } else {
-          // Sculpted pumice-ivory slopes with subtle volcanic scree ribs
-          const rib = Math.sin(du * 85 + nSlope * 3.5) * 0.14;
-          const shade = clamp01(0.48 + (du > 0 ? -0.18 : 0.16) + (nSlope - 0.5) * 0.42 + rib);
-          if (shade > 0.58 + th * 0.32) {
-            rgb = coneLight;
-          } else if (shade > 0.22 + th * 0.36) {
-            rgb = coneMid;
+          // Sunlit ash-ivory left flank vs cool basalt-taupe shaded right flank + subtle gullies
+          const gully = Math.sin(du * 78 + nSlope * 3.8) * 0.16;
+          if (du < 0) {
+            const lit = clamp01(0.58 + (nSlope - 0.5) * 0.42 + gully);
+            rgb = lit > th ? coneSunHi : coneSunMid;
           } else {
-            rgb = coneRib;
+            const shd = clamp01(0.46 + (nSlope - 0.5) * 0.42 + gully);
+            rgb = shd > th ? coneShadeHi : coneShadeLo;
           }
         }
       } else {
-        // 4. Upper Sky + Sculpted Multi-Lobe Eruption Mushroom + Left Plume + Tephra Curtain
-        const nSky = fbm(u * 6.0 + seed, pv * 6.0);
-        const nFine = fbm(u * 13.0 + seed, pv * 13.0);
+        // 4. Upper Dawn Sky + 7-Lobe Cumulonimbus Plume + Wind-Slanted Tephra Curtain
+        const nSky = fbm(u * 5.8 + seed, pv * 5.8);
+        const nFine = fbm(u * 13.5 + seed, pv * 13.5);
 
-        // Rising vertical eruption column stem
-        const stemHalfW = (mobile ? 0.045 : 0.036) + smoothstep(craterPv, 0.19, pv) * (mobile ? 0.052 : 0.042);
+        // Rising eruption column stem
+        const stemHalfW = (mobile ? 0.042 : 0.034) + smoothstep(craterPv, 0.21, pv) * (mobile ? 0.050 : 0.040);
         const inStem =
           pv < craterPv + 0.01 &&
-          pv > 0.17 &&
-          Math.abs(u - (peakU - (craterPv - pv) * 0.07)) < stemHalfW;
+          pv > 0.18 &&
+          Math.abs(u - (peakU - (craterPv - pv) * 0.06)) < stemHalfW;
 
-        // Multi-lobe billowing cauliflower mushroom cap (3 overlapping lobes)
-        const dCapCenter = Math.hypot((u - (peakU - 0.03)) / (mobile ? 0.19 : 0.145), (pv - 0.145) / 0.105);
-        const dCapLeft   = Math.hypot((u - (peakU - 0.15)) / (mobile ? 0.14 : 0.115), (pv - 0.175) / 0.088);
-        const dCapRight  = Math.hypot((u - (peakU + 0.08)) / (mobile ? 0.11 : 0.085), (pv - 0.185) / 0.078);
-        const capDist = Math.min(dCapCenter, dCapLeft, dCapRight) + (nSky - 0.5) * 0.18;
-        const inCap = capDist < 1.0;
+        // 7-lobe organic billowing cumulonimbus anvil plume
+        let minLobe = 9.0;
+        for (let i = 0; i < cloudLobes.length; i++) {
+          const L = cloudLobes[i];
+          const dL = Math.hypot((u - L.cx) / L.rx, (pv - L.cy) / L.ry);
+          if (dL < minLobe) minLobe = dL;
+        }
+        const inAnvil = minLobe + (nSky - 0.5) * 0.20 < 1.0;
 
-        // Thick leftward wind-blown ash plume tail (REPLAN & EVALS)
-        const tailTop = 0.115 + (1 - u / Math.max(0.1, peakU)) * 0.035;
-        const tailBot = 0.245 + (1 - u / Math.max(0.1, peakU)) * 0.025;
-        const inTail =
-          u < peakU - 0.02 &&
-          pv > tailTop + (nSky - 0.5) * 0.035 &&
-          pv < tailBot + (nSky - 0.5) * 0.035;
-
-        // Right flank billowing pyroclastic smoke puff
-        const flankDist = Math.hypot((u - (peakU + 0.105)) / (mobile ? 0.125 : 0.090), (pv - (craterPv - 0.015)) / 0.085);
+        // Right flank billowing smoke puff above pyroclastic surge
+        const flankDist = Math.hypot((u - (peakU + 0.10)) / (mobile ? 0.115 : 0.085), (pv - (craterPv - 0.02)) / 0.080);
         const inFlankPuff = flankDist + (nSky - 0.5) * 0.20 < 0.85;
 
-        // Left tephra ashfall curtain beneath the drift plume
-        const tephraRight = (mobile ? 0.23 : 0.215) * (1 - smoothstep(0.24, 0.60, pv) * 0.34);
-        const inTephra = pv > 0.225 && u < tephraRight + (nSky - 0.5) * 0.045;
+        // Wind-slanted warm parchment tephra ashfall curtain beneath left anvil
+        const slant = (pv - 0.26) * 0.18;
+        const tephraRight = (mobile ? 0.23 : 0.21) - slant;
+        const inTephra = pv > 0.25 && u < tephraRight + (nSky - 0.5) * 0.04;
 
-        if (inStem || inCap || inTail || inFlankPuff) {
-          // Warm molten glow inside lower eruption throat just above crater
+        if (inStem || inAnvil || inFlankPuff) {
           const throatGlow = Math.exp(-Math.hypot((u - peakU) * 14, (pv - (craterPv - 0.03)) * 10) * 1.45);
-          if (throatGlow > 0.40 + th * 0.32) {
+          if (throatGlow > 0.42 + th * 0.30) {
             rgb = magmaOrange;
           } else if (throatGlow > 0.20 + th * 0.30) {
             rgb = magmaRed;
           } else {
-            const pTone = clamp01(0.46 + (0.21 - pv) * 1.25 + (nSky - 0.5) * 0.45 + (nFine - 0.5) * 0.25);
-            if (pTone > 0.68 + th * 0.28) {
+            // Directional top-left sunlight on cloud crests, deep slate-blue undersides
+            const rimLift = (0.24 - pv) * 1.65 + (0.5 - u) * 0.18;
+            const pTone = clamp01(0.42 + rimLift + (nSky - 0.5) * 0.42 + (nFine - 0.5) * 0.24);
+            if (pTone > 0.84 + th * 0.18) {
+              rgb = plumeRim;
+            } else if (pTone > 0.60 + th * 0.28) {
               rgb = plumeLight;
-            } else if (pTone > 0.40 + th * 0.34) {
+            } else if (pTone > 0.34 + th * 0.34) {
               rgb = plumeMid;
-            } else if (pTone > 0.16 + th * 0.34) {
+            } else if (pTone > 0.14 + th * 0.34) {
               rgb = plumeDark;
             } else {
-              rgb = plumeShadow;
+              rgb = plumeDeep;
             }
           }
         } else if (inTephra) {
-          const streak = clamp01(0.50 + Math.sin(u * 52 + pv * 10) * 0.20 + (nSky - 0.5) * 0.28);
+          // Subtle wind-slanted rain streaks
+          const diag = (u + pv * 0.24) * 58;
+          const streak = clamp01(0.52 + Math.sin(diag) * 0.18 + (nSky - 0.5) * 0.26);
           rgb = streak > th ? tephraLight : tephraMid;
         } else {
-          // 5-stop smooth editorial sunset sky with subtle atmospheric FBM modulation
-          const skyT = clamp01(pv / Math.max(0.1, cutawayTopPv) + (nSky - 0.5) * 0.045);
+          // 5-stop warm Terracotta-Apricot Dawn -> Parchment Cream sky
+          const skyT = clamp01(pv / Math.max(0.1, cutawayTopPv) + (nSky - 0.5) * 0.04);
           const scaled = skyT * (skyStops.length - 1);
           const idx = Math.min(skyStops.length - 2, Math.floor(scaled));
           const frac = scaled - idx;
@@ -348,21 +402,22 @@ export function volcanicStrataBayerPlate(width, height, { mobile = false, seed =
 }
 
 /**
- * Bare editorial geological text with double-pass vector stroke halo
- * (zero <rect> cards, zero <filter>, zero <mask> — 100% Camo & GitHub Android safe).
+ * Bare editorial text with double-pass vector stroke halo (zero cards, zero <filter>, zero <mask>).
  */
 function annotText(x, y, text, {
   anchor = 'start',
-  size = 9.5,
+  size = 9.6,
   weight = '700',
-  fill = '#141210',
-  halo = '#F7CE76',
+  style = 'normal',
+  fill = '#181412',
+  halo = '#F2CCA0',
   haloW = 3.0,
-  tracking = '0.03em',
+  tracking = '0.02em',
   family = FONT_SANS
 } = {}) {
   const safe = esc(text);
-  const attrs = `x="${num(x)}" y="${num(y)}" text-anchor="${anchor}" font-family="${family}" font-size="${num(size)}" font-weight="${weight}" letter-spacing="${tracking}"`;
+  const styleAttr = style !== 'normal' ? ` font-style="${style}"` : '';
+  const attrs = `x="${num(x)}" y="${num(y)}" text-anchor="${anchor}" font-family="${family}" font-size="${num(size)}" font-weight="${weight}"${styleAttr} letter-spacing="${tracking}"`;
   return (
     `<text ${attrs} fill="${halo}" stroke="${halo}" stroke-width="${num(haloW)}" stroke-linejoin="round" stroke-opacity="0.90">${safe}</text>` +
     `<text ${attrs} fill="${fill}">${safe}</text>`
@@ -370,17 +425,28 @@ function annotText(x, y, text, {
 }
 
 /**
- * Crisp geological pointer line with explicit solid triangular <polygon> arrowhead
- * (avoids <marker> for 100% GitHub Android compatibility).
+ * Architectural National-Geographic / Dieter-Rams elbow leader line ending in a ringed target dot
+ * (zero <marker>, 100% Camo & GitHub Android safe).
  */
-function pointerArrow(x1, y1, x2, y2, {
-  color = '#141210',
-  halo = '',
-  width = 1.35,
-  headLen = 6.2,
-  headHalfW = 2.9,
-  dashed = ''
+function elbowLeader(x1, y1, elbowX, elbowY, tx, ty, {
+  color = '#181412',
+  halo = '#F2CCA0',
+  dotFill = '#181412',
+  width = 1.15
 } = {}) {
+  const d = `M${num(x1)},${num(y1)} L${num(elbowX)},${num(elbowY)} L${num(tx)},${num(ty)}`;
+  return (
+    `<path d="${d}" fill="none" stroke="${halo}" stroke-width="${num(width + 1.9)}" stroke-opacity="0.72" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="${d}" fill="none" stroke="${color}" stroke-width="${num(width)}" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<circle cx="${num(tx)}" cy="${num(ty)}" r="4.3" fill="${halo}" fill-opacity="0.88" stroke="${color}" stroke-width="1.15"/>` +
+    `<circle cx="${num(tx)}" cy="${num(ty)}" r="2.0" fill="${dotFill}"/>`
+  );
+}
+
+/**
+ * Small thin wind-slanted rain arrow for the Tephra curtain (explicit polygon arrowhead).
+ */
+function rainArrow(x1, y1, x2, y2, color = '#181412') {
   const dx = x2 - x1;
   const dy = y2 - y1;
   const len = Math.hypot(dx, dy) || 1;
@@ -388,40 +454,28 @@ function pointerArrow(x1, y1, x2, y2, {
   const uy = dy / len;
   const px = -uy;
   const py = ux;
-
-  const bx = x2 - ux * headLen;
-  const by = y2 - uy * headLen;
-  const p1x = bx + px * headHalfW;
-  const p1y = by + py * headHalfW;
-  const p2x = bx - px * headHalfW;
-  const p2y = by - py * headHalfW;
-
-  const dashAttr = dashed ? ` stroke-dasharray="${dashed}"` : '';
-  const haloMarkup = halo
-    ? `<line x1="${num(x1)}" y1="${num(y1)}" x2="${num(bx)}" y2="${num(by)}" stroke="${halo}" stroke-width="${num(width + 2.0)}" stroke-opacity="0.74" stroke-linecap="round"/>`
-    : '';
-  const tipPts = `${num(x2)},${num(y2)} ${num(p1x)},${num(p1y)} ${num(p2x)},${num(p2y)}`;
-
+  const bx = x2 - ux * 4.6;
+  const by = y2 - uy * 4.6;
+  const pts = `${num(x2)},${num(y2)} ${num(bx + px * 2.1)},${num(by + py * 2.1)} ${num(bx - px * 2.1)},${num(by - py * 2.1)}`;
   return (
-    haloMarkup +
-    `<line x1="${num(x1)}" y1="${num(y1)}" x2="${num(bx)}" y2="${num(by)}" stroke="${color}" stroke-width="${num(width)}"${dashAttr} stroke-linecap="round"/>` +
-    `<polygon points="${tipPts}" fill="${color}"/>`
+    `<line x1="${num(x1)}" y1="${num(y1)}" x2="${num(bx)}" y2="${num(by)}" stroke="${color}" stroke-width="1.0" stroke-linecap="round"/>` +
+    `<polygon points="${pts}" fill="${color}"/>`
   );
 }
 
 /**
- * 2-line bare geological annotation (Bold Title + smaller parenthetical subtitle).
+ * 2-tier editorial feature callout: Geist Bold title + clean Geist Mono technical spec line.
  */
-function annotBlock(x, y, title, sub, {
+function featureBlock(x, y, title, spec, {
   anchor = 'start',
-  titleSize = 9.6,
-  subSize = 7.7,
-  fill = '#141210',
-  subFill = '',
-  halo = '#F7CE76',
+  titleSize = 9.8,
+  specSize = 7.4,
+  fill = '#181412',
+  specFill = '',
+  halo = '#F2CCA0',
   gap = 11.5
 } = {}) {
-  const sFill = subFill || fill;
+  const sFill = specFill || fill;
   return (
     annotText(x, y, title, {
       anchor,
@@ -430,24 +484,24 @@ function annotBlock(x, y, title, sub, {
       fill,
       halo,
       haloW: 3.1,
-      tracking: '0.04em',
-      family: FONT_MONO
+      tracking: '0.03em',
+      family: FONT_SANS
     }) +
-    annotText(x, y + gap, sub, {
+    annotText(x, y + gap, spec, {
       anchor,
-      size: subSize,
-      weight: '500',
+      size: specSize,
+      weight: '400',
       fill: sFill,
       halo,
-      haloW: 2.5,
-      tracking: '0.01em',
-      family: FONT_SANS
+      haloW: 2.4,
+      tracking: '0.02em',
+      family: FONT_MONO
     })
   );
 }
 
 /**
- * Renders the tall, dramatic, card-free Editorial Geological Atlas for MY AI PIPELINE.
+ * Renders the refined Volcanic Risograph x Swiss Technical Blueprint poster for MY AI PIPELINE.
  *
  * @param {'dark' | 'light'} theme
  * @param {boolean} mobile
@@ -467,18 +521,17 @@ export function renderAiPipeline(theme, mobile) {
   const innerW = r.w - pad * 2;
 
   const bg = volcanicStrataBayerPlate(
-    mobile ? 180 : 360,
-    mobile ? 272 : 244,
+    mobile ? 172 : 340,
+    mobile ? 260 : 230,
     { mobile, seed: theme === 'light' ? 6.6 : 6.2 }
   );
   const pl = ditherPlate(ink, r, bg, { id: 'ai-pl', radius: 2 });
 
-  // Poster region metrics matching volcanicStrataBayerPlate 1:1
   const postY = r.y + 62;
   const postH = r.h - 62 - 28;
   const peakU = mobile ? 0.55 : 0.56;
-  const craterPv = mobile ? 0.40 : 0.41;
-  const cutawayTopPv = mobile ? 0.58 : 0.60;
+  const craterPv = mobile ? 0.41 : 0.42;
+  const cutawayTopPv = mobile ? 0.59 : 0.60;
 
   const peakX = r.x + r.w * peakU;
   const craterY = postY + postH * craterPv;
@@ -489,9 +542,9 @@ export function renderAiPipeline(theme, mobile) {
   // Top Swiss frame bar (#111520)
   const topBar = [
     `<rect x="${num(r.x + 1)}" y="${num(r.y + 1)}" width="${num(r.w - 2)}" height="61" fill="#111520"/>`,
-    `<line x1="${num(r.x + 1)}" y1="${num(postY)}" x2="${num(r.x + r.w - 1)}" y2="${num(postY)}" stroke="rgba(252,227,164,0.34)" stroke-width="0.9"/>`,
+    `<line x1="${num(r.x + 1)}" y1="${num(postY)}" x2="${num(r.x + r.w - 1)}" y2="${num(postY)}" stroke="rgba(248,229,204,0.34)" stroke-width="0.9"/>`,
     `<text x="${num(innerX)}" y="${num(r.y + 21)}" font-family="${FONT_MONO}" font-size="${mobile ? 9.4 : 10.6}" font-weight="700" letter-spacing="0.14em" fill="#F7F6F2">02B / MY AI PIPELINE</text>`,
-    `<text x="${num(r.x + r.w - pad)}" y="${num(r.y + 21)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${mobile ? 8.1 : 9.6}" letter-spacing="0.08em" fill="#FCE3A4">${mobile ? 'MY AI PIPELINE · ATLAS' : 'GEOLOGICAL AI ANATOMY · BAYER ATLAS'}</text>`,
+    `<text x="${num(r.x + r.w - pad)}" y="${num(r.y + 21)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${mobile ? 8.1 : 9.5}" letter-spacing="0.08em" fill="#F2CCA0">${mobile ? 'VOLCANIC RISOGRAPH ATLAS' : 'VOLCANIC RISOGRAPH · GEOLOGICAL ATLAS'}</text>`,
     swissRuler(ink, innerX, r.y + 52, innerW, {
       progress: 0.40,
       readout: '02B / 06 · MY AI PIPELINE',
@@ -500,42 +553,58 @@ export function renderAiPipeline(theme, mobile) {
   ].join('');
 
   const defs = [pl.defs];
+  const drafts = [];
   const anims = [];
   const labels = [];
 
-  // 1. SMIL Animated Central Magma Conduit + Subtle Magma Chamber Core Pulse
-  const conduitId = mobile ? 'ai-b-cond-m' : 'ai-b-cond-d';
+  // 1. Crisp Swiss Vector Drafting Contour Overlay over Bayer Volcano Slopes & Strata Seams
+  const leftFootX = r.x + r.w * (mobile ? 0.30 : 0.29);
+  const rightFootX = r.x + r.w * (mobile ? 0.88 : 0.90);
+  const rightFootY = postY + postH * (cutawayTopPv + (mobile ? 0.055 : 0.058));
+  drafts.push(
+    `<path d="M${num(leftFootX)},${num(blockTopY)} Q${num(peakX - (mobile ? 46 : 95))},${num(craterY + (mobile ? 56 : 54))} ${num(peakX - (mobile ? 11 : 17))},${num(craterY)}" fill="none" stroke="#2A2622" stroke-width="1.05" stroke-opacity="0.62"/>`,
+    `<path d="M${num(peakX + (mobile ? 11 : 17))},${num(craterY)} Q${num(peakX + (mobile ? 52 : 105))},${num(craterY + (mobile ? 58 : 56))} ${num(rightFootX)},${num(rightFootY)}" fill="none" stroke="#2A2622" stroke-width="1.05" stroke-opacity="0.58"/>`
+  );
+  // Subtle geological drafting grid hairlines on left cutaway strata
+  for (const frac of [0.22, 0.44, 0.66, 0.86]) {
+    const sy = blockTopY + bandH * frac;
+    drafts.push(
+      `<line x1="${num(r.x + 2)}" y1="${num(sy)}" x2="${num(r.x + r.w * (mobile ? 0.42 : 0.40))}" y2="${num(sy)}" stroke="#EFE7D8" stroke-width="0.65" stroke-opacity="0.22" stroke-dasharray="3 3"/>`
+    );
+  }
+
+  // 2. SMIL Animations (Magma Conduit + Chamber Pulse, Eruption Arcs, Lava Flow, Flank Deflection, Plume Drift, Tephra)
+  const conduitId = mobile ? 'ai-r-cond-m' : 'ai-r-cond-d';
   const conduitD = `M${num(peakX)},${num(magmaBotY)} L${num(peakX)},${num(craterY - 6)}`;
   defs.push(`<path id="${conduitId}" d="${conduitD}"/>`);
   anims.push(
-    `<circle cx="${num(peakX)}" cy="${num(postY + postH * 0.945)}" r="10" fill="#FFF4C4" opacity="0.28"><animate attributeName="r" values="8;14;8" dur="3.0s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.34;0.14;0.34" dur="3.0s" repeatCount="indefinite"/></circle>`,
-    `<path d="${conduitD}" fill="none" stroke="#FFF4C4" stroke-width="${mobile ? 1.9 : 2.4}" stroke-opacity="0.88" stroke-dasharray="6 5"><animate attributeName="stroke-dashoffset" from="44" to="0" dur="1.75s" repeatCount="indefinite"/></path>`,
-    `<circle r="3.1" fill="#FFFFFF"><animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#${conduitId}"/></animateMotion></circle>`,
-    `<circle r="2.6" fill="#FFF4C4"><animateMotion dur="2.6s" begin="0.65s" repeatCount="indefinite"><mpath href="#${conduitId}"/></animateMotion></circle>`,
-    `<circle r="2.5" fill="#FFD966"><animateMotion dur="2.6s" begin="1.3s" repeatCount="indefinite"><mpath href="#${conduitId}"/></animateMotion></circle>`,
-    `<circle r="2.4" fill="#FF9B26"><animateMotion dur="2.6s" begin="1.95s" repeatCount="indefinite"><mpath href="#${conduitId}"/></animateMotion></circle>`
+    `<circle cx="${num(peakX)}" cy="${num(postY + postH * 0.945)}" r="10" fill="#FFF5CC" opacity="0.28"><animate attributeName="r" values="8;14;8" dur="3.0s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.34;0.14;0.34" dur="3.0s" repeatCount="indefinite"/></circle>`,
+    `<path d="${conduitD}" fill="none" stroke="#FFF5CC" stroke-width="${mobile ? 1.8 : 2.3}" stroke-opacity="0.88" stroke-dasharray="6 5"><animate attributeName="stroke-dashoffset" from="44" to="0" dur="1.75s" repeatCount="indefinite"/></path>`,
+    `<circle r="3.0" fill="#FFFFFF"><animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#${conduitId}"/></animateMotion></circle>`,
+    `<circle r="2.5" fill="#FFF5CC"><animateMotion dur="2.6s" begin="0.65s" repeatCount="indefinite"><mpath href="#${conduitId}"/></animateMotion></circle>`,
+    `<circle r="2.4" fill="#FFD972"><animateMotion dur="2.6s" begin="1.3s" repeatCount="indefinite"><mpath href="#${conduitId}"/></animateMotion></circle>`,
+    `<circle r="2.3" fill="#F59B38"><animateMotion dur="2.6s" begin="1.95s" repeatCount="indefinite"><mpath href="#${conduitId}"/></animateMotion></circle>`
   );
 
-  // 2. SMIL Animated Summit Eruption Arcs (5 parabolic arcs bursting into mushroom cap)
   const eruptArcs = mobile
     ? [
-        { dx: -76, dy: -66, col: '#FFF4C4', dur: '2.3s', begin: '0s'    },
-        { dx: -36, dy: -84, col: '#FFD966', dur: '2.0s', begin: '0.45s' },
-        { dx: -2,  dy: -90, col: '#FF9B26', dur: '1.95s', begin: '0.9s' },
-        { dx: 34,  dy: -78, col: '#FFD966', dur: '2.2s', begin: '1.35s' },
-        { dx: 58,  dy: -56, col: '#FFF4C4', dur: '2.4s', begin: '0.7s'  }
+        { dx: -74, dy: -66, col: '#FFF5CC', dur: '2.3s', begin: '0s'    },
+        { dx: -34, dy: -84, col: '#FFD972', dur: '2.0s', begin: '0.45s' },
+        { dx: -2,  dy: -90, col: '#F59B38', dur: '1.95s', begin: '0.9s' },
+        { dx: 34,  dy: -78, col: '#FFD972', dur: '2.2s', begin: '1.35s' },
+        { dx: 56,  dy: -56, col: '#FFF5CC', dur: '2.4s', begin: '0.7s'  }
       ]
     : [
-        { dx: -136, dy: -74, col: '#FFF4C4', dur: '2.4s', begin: '0s'    },
-        { dx: -68,  dy: -96, col: '#FFD966', dur: '2.1s', begin: '0.45s' },
-        { dx: -8,   dy: -104, col: '#FF9B26', dur: '1.9s', begin: '0.9s' },
-        { dx: 56,   dy: -90, col: '#FFD966', dur: '2.2s', begin: '1.35s' },
-        { dx: 106,  dy: -62, col: '#FFF4C4', dur: '2.5s', begin: '0.7s'  }
+        { dx: -134, dy: -74, col: '#FFF5CC', dur: '2.4s', begin: '0s'    },
+        { dx: -66,  dy: -94, col: '#FFD972', dur: '2.1s', begin: '0.45s' },
+        { dx: -8,   dy: -102, col: '#F59B38', dur: '1.9s', begin: '0.9s' },
+        { dx: 54,   dy: -88, col: '#FFD972', dur: '2.2s', begin: '1.35s' },
+        { dx: 102,  dy: -60, col: '#FFF5CC', dur: '2.5s', begin: '0.7s'  }
       ];
 
   for (let i = 0; i < eruptArcs.length; i++) {
     const ep = eruptArcs[i];
-    const eid = `ai-b-er-${mobile ? 'm' : 'd'}-${i}`;
+    const eid = `ai-r-er-${mobile ? 'm' : 'd'}-${i}`;
     const cx1 = peakX + ep.dx * 0.25;
     const cy1 = craterY + ep.dy * 1.18;
     const ex = peakX + ep.dx;
@@ -543,261 +612,303 @@ export function renderAiPipeline(theme, mobile) {
     const d = `M${num(peakX)},${num(craterY)} Q${num(cx1)},${num(cy1)} ${num(ex)},${num(ey)}`;
     defs.push(`<path id="${eid}" d="${d}"/>`);
     anims.push(
-      `<path d="${d}" fill="none" stroke="${ep.col}" stroke-width="1.25" stroke-opacity="0.72" stroke-dasharray="4 4"><animate attributeName="stroke-dashoffset" from="32" to="0" dur="${ep.dur}" repeatCount="indefinite"/></path>`,
-      `<circle r="2.3" fill="${ep.col}"><animateMotion dur="${ep.dur}" begin="${ep.begin}" repeatCount="indefinite"><mpath href="#${eid}"/></animateMotion></circle>`
+      `<path d="${d}" fill="none" stroke="${ep.col}" stroke-width="1.2" stroke-opacity="0.72" stroke-dasharray="4 4"><animate attributeName="stroke-dashoffset" from="32" to="0" dur="${ep.dur}" repeatCount="indefinite"/></path>`,
+      `<circle r="2.2" fill="${ep.col}"><animateMotion dur="${ep.dur}" begin="${ep.begin}" repeatCount="indefinite"><mpath href="#${eid}"/></animateMotion></circle>`
     );
   }
 
-  // 3. SMIL Animated Left Lava Channel (15 TOOL CALLS) + Right Blocked Pyroclastic Surge
-  const lavaId = mobile ? 'ai-b-lava-m' : 'ai-b-lava-d';
+  // Left lava flow streamline + pulses
+  const lavaId = mobile ? 'ai-r-lava-m' : 'ai-r-lava-d';
   const lavaD = mobile
-    ? `M${num(peakX - 10)},${num(craterY + 6)} Q${num(peakX - 64)},${num(craterY + 46)} ${num(peakX - 134)},${num(craterY + 86)}`
-    : `M${num(peakX - 16)},${num(craterY + 6)} Q${num(peakX - 118)},${num(craterY + 44)} ${num(peakX - 246)},${num(craterY + 78)}`;
+    ? `M${num(peakX - 10)},${num(craterY + 5)} Q${num(peakX - 62)},${num(craterY + 44)} ${num(peakX - 130)},${num(craterY + 84)}`
+    : `M${num(peakX - 15)},${num(craterY + 5)} Q${num(peakX - 115)},${num(craterY + 42)} ${num(peakX - 240)},${num(craterY + 76)}`;
   defs.push(`<path id="${lavaId}" d="${lavaD}"/>`);
   anims.push(
-    `<path d="${lavaD}" fill="none" stroke="#FFD966" stroke-width="1.4" stroke-opacity="0.88" stroke-dasharray="5 4"><animate attributeName="stroke-dashoffset" from="36" to="0" dur="2.1s" repeatCount="indefinite"/></path>`,
-    `<circle r="2.4" fill="#FFF4C4"><animateMotion dur="2.5s" repeatCount="indefinite"><mpath href="#${lavaId}"/></animateMotion></circle>`,
-    `<circle r="2.0" fill="#FF9B26"><animateMotion dur="2.5s" begin="1.25s" repeatCount="indefinite"><mpath href="#${lavaId}"/></animateMotion></circle>`
+    `<path d="${lavaD}" fill="none" stroke="#FFE094" stroke-width="1.3" stroke-opacity="0.86" stroke-dasharray="5 4"><animate attributeName="stroke-dashoffset" from="36" to="0" dur="2.1s" repeatCount="indefinite"/></path>`,
+    `<circle r="2.3" fill="#FFF5CC"><animateMotion dur="2.5s" repeatCount="indefinite"><mpath href="#${lavaId}"/></animateMotion></circle>`,
+    `<circle r="1.9" fill="#F59B38"><animateMotion dur="2.5s" begin="1.25s" repeatCount="indefinite"><mpath href="#${lavaId}"/></animateMotion></circle>`
   );
 
-  const flankId = mobile ? 'ai-b-flank-m' : 'ai-b-flank-d';
+  // Right pyroclastic blocked surge
+  const flankId = mobile ? 'ai-r-flank-m' : 'ai-r-flank-d';
   const flankD = mobile
-    ? `M${num(peakX + 12)},${num(craterY + 10)} Q${num(peakX + 58)},${num(craterY + 34)} ${num(peakX + 112)},${num(craterY + 78)}`
-    : `M${num(peakX + 18)},${num(craterY + 10)} Q${num(peakX + 96)},${num(craterY + 32)} ${num(peakX + 176)},${num(craterY + 78)}`;
+    ? `M${num(peakX + 11)},${num(craterY + 8)} Q${num(peakX + 56)},${num(craterY + 32)} ${num(peakX + 108)},${num(craterY + 74)}`
+    : `M${num(peakX + 17)},${num(craterY + 8)} Q${num(peakX + 94)},${num(craterY + 30)} ${num(peakX + 170)},${num(craterY + 74)}`;
   defs.push(`<path id="${flankId}" d="${flankD}"/>`);
   anims.push(
-    `<path d="${flankD}" fill="none" stroke="#FF3B5C" stroke-width="1.35" stroke-opacity="0.88" stroke-dasharray="4 3.5"><animate attributeName="stroke-dashoffset" from="30" to="0" dur="2.0s" repeatCount="indefinite"/></path>`,
-    `<circle r="2.2" fill="#FF3B5C"><animateMotion dur="2.3s" repeatCount="indefinite"><mpath href="#${flankId}"/></animateMotion></circle>`
+    `<path d="${flankD}" fill="none" stroke="#FF4764" stroke-width="1.3" stroke-opacity="0.88" stroke-dasharray="4 3.5"><animate attributeName="stroke-dashoffset" from="30" to="0" dur="2.0s" repeatCount="indefinite"/></path>`,
+    `<circle r="2.1" fill="#FF4764"><animateMotion dur="2.3s" repeatCount="indefinite"><mpath href="#${flankId}"/></animateMotion></circle>`
   );
 
-  // 4. Leftward Drifting Plume Sparks + Gentle Falling Tephra Ash Motes
-  const driftId = mobile ? 'ai-b-drift-m' : 'ai-b-drift-d';
-  const driftY = postY + postH * 0.175;
-  const driftD = `M${num(peakX - (mobile ? 26 : 48))},${num(driftY)} Q${num(peakX * 0.5)},${num(driftY - 8)} ${num(r.x + 12)},${num(driftY + 6)}`;
+  // Plume drift sparks + falling wind-slanted tephra motes
+  const driftId = mobile ? 'ai-r-drift-m' : 'ai-r-drift-d';
+  const driftY = postY + postH * 0.21;
+  const driftD = `M${num(peakX - (mobile ? 26 : 48))},${num(driftY - 12)} Q${num(peakX * 0.5)},${num(driftY - 4)} ${num(r.x + 12)},${num(driftY + 12)}`;
   defs.push(`<path id="${driftId}" d="${driftD}"/>`);
   anims.push(
-    `<circle r="1.9" fill="#FFF4C4" opacity="0.85"><animateMotion dur="3.4s" repeatCount="indefinite"><mpath href="#${driftId}"/></animateMotion></circle>`,
-    `<circle r="1.6" fill="#FCE3A4" opacity="0.78"><animateMotion dur="3.4s" begin="1.7s" repeatCount="indefinite"><mpath href="#${driftId}"/></animateMotion></circle>`
+    `<circle r="1.8" fill="#FFF5CC" opacity="0.85"><animateMotion dur="3.4s" repeatCount="indefinite"><mpath href="#${driftId}"/></animateMotion></circle>`,
+    `<circle r="1.5" fill="#F2CCA0" opacity="0.78"><animateMotion dur="3.4s" begin="1.7s" repeatCount="indefinite"><mpath href="#${driftId}"/></animateMotion></circle>`
   );
 
-  const ashId = mobile ? 'ai-b-ash-m' : 'ai-b-ash-d';
-  const ashX = innerX + (mobile ? 18 : 30);
-  const ashD = `M${num(ashX)},${num(postY + postH * 0.27)} L${num(ashX - 4)},${num(postY + postH * 0.56)}`;
+  const ashId = mobile ? 'ai-r-ash-m' : 'ai-r-ash-d';
+  const ashX = innerX + (mobile ? 22 : 32);
+  const ashD = `M${num(ashX)},${num(postY + postH * 0.30)} L${num(ashX - 12)},${num(postY + postH * 0.57)}`;
   defs.push(`<path id="${ashId}" d="${ashD}"/>`);
   anims.push(
-    `<circle r="1.5" fill="#5E6778" opacity="0.70"><animateMotion dur="3.8s" repeatCount="indefinite"><mpath href="#${ashId}"/></animateMotion></circle>`,
-    `<circle r="1.3" fill="#3F4654" opacity="0.60"><animateMotion dur="3.8s" begin="1.9s" repeatCount="indefinite"><mpath href="#${ashId}"/></animateMotion></circle>`
+    `<circle r="1.5" fill="#4C5669" opacity="0.70"><animateMotion dur="3.8s" repeatCount="indefinite"><mpath href="#${ashId}"/></animateMotion></circle>`,
+    `<circle r="1.3" fill="#2B3342" opacity="0.60"><animateMotion dur="3.8s" begin="1.9s" repeatCount="indefinite"><mpath href="#${ashId}"/></animateMotion></circle>`
   );
 
-  // 5. Top-Left Wind Direction Arrow Badge (<- TOKEN FLOW)
+  // 3. Tier 1 Poster Masthead ("My AI Pipeline" in Instrument Serif Italic + compact <- TOKEN FLOW)
+  const mastY = postY + (mobile ? 22 : 27);
+  labels.push(
+    annotText(innerX, mastY, 'My AI Pipeline', {
+      anchor: 'start',
+      size: mobile ? 18.5 : 24,
+      weight: '400',
+      style: 'italic',
+      fill: '#181412',
+      halo: '#DE9358',
+      haloW: 3.2,
+      tracking: '0.01em',
+      family: FONT_SERIF
+    })
+  );
+
   const wx = innerX;
-  const wy = postY + 11;
-  const ww = mobile ? 96 : 118;
-  const wh = mobile ? 16 : 18;
-  const tipW = 11;
+  const wy = postY + (mobile ? 29 : 34);
+  const ww = mobile ? 88 : 104;
+  const wh = mobile ? 14 : 15.5;
+  const tipW = 9.5;
   const windPts = [
     `${num(wx)},${num(wy + wh / 2)}`,
     `${num(wx + tipW)},${num(wy)}`,
-    `${num(wx + tipW)},${num(wy + 3)}`,
-    `${num(wx + ww)},${num(wy + 3)}`,
-    `${num(wx + ww)},${num(wy + wh - 3)}`,
-    `${num(wx + tipW)},${num(wy + wh - 3)}`,
+    `${num(wx + tipW)},${num(wy + 2.5)}`,
+    `${num(wx + ww)},${num(wy + 2.5)}`,
+    `${num(wx + ww)},${num(wy + wh - 2.5)}`,
+    `${num(wx + tipW)},${num(wy + wh - 2.5)}`,
     `${num(wx + tipW)},${num(wy + wh)}`
   ].join(' ');
   labels.push(
-    `<polygon points="${windPts}" fill="#141210" stroke="#FCE3A4" stroke-width="0.9"/>`,
-    `<text x="${num(wx + tipW + (ww - tipW) / 2)}" y="${num(wy + wh / 2 + 3.1)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="${mobile ? 7.2 : 8.1}" font-weight="700" letter-spacing="0.08em" fill="#FAF5EB">TOKEN FLOW</text>`
+    `<polygon points="${windPts}" fill="#181412" stroke="#F8E5CC" stroke-width="0.85"/>`,
+    `<text x="${num(wx + tipW + (ww - tipW) / 2)}" y="${num(wy + wh / 2 + 2.7)}" text-anchor="middle" font-family="${FONT_MONO}" font-size="${mobile ? 6.6 : 7.4}" font-weight="700" letter-spacing="0.09em" fill="#FAF6EE">TOKEN FLOW</text>`
   );
 
-  // 6. Card-Free Geological Layer & Anatomy Annotations (All Real AI Features!)
-  const DARK_INK = '#141210';
-  const DARK_SUB = '#2B241C';
-  const SKY_TOP_HALO = '#EDA849';
-  const SKY_MID_HALO = '#F5C86D';
-  const SKY_LOW_HALO = '#FAE09B';
-  const TEPHRA_HALO = '#EFE8D8';
-  const CHALK_INK = '#FAF5EB';
-  const CHALK_SUB = '#E6DEC8';
-  const DARK_HALO = '#151210';
+  // 4. Tier 2 & 3 Architectural Elbow Callouts & Strata Labels (Zero Cards!)
+  const DARK_INK = '#181412';
+  const DARK_SUB = '#332B24';
+  const SKY_TOP_HALO = '#DC915A';
+  const SKY_MID_HALO = '#EBB47F';
+  const SKY_LOW_HALO = '#F5D4AE';
+  const TEPHRA_HALO = '#EFE7D8';
+  const CHALK_INK = '#FAF6EE';
+  const CHALK_SUB = '#E3DAC6';
+  const DARK_HALO = '#141312';
 
   if (mobile) {
-    // --- MOBILE 400x604 EDITORIAL GEOLOGICAL ATLAS ---
-    // Top-right sky: ERUPTION -> HITL OUTPUT
+    // --- MOBILE 400x604 VOLCANIC RISOGRAPH ATLAS ---
+    // Top-right: ERUPTION · HITL OUTPUT
     labels.push(
-      annotBlock(innerX + innerW, postY + 22, 'ERUPTION · HITL OUTPUT', '(plan_hash · Grounded)', {
-        anchor: 'end', titleSize: 8.3, subSize: 6.8, fill: DARK_INK, subFill: DARK_SUB, halo: SKY_TOP_HALO, gap: 10
+      featureBlock(innerX + innerW, postY + 22, 'ERUPTION · HITL OUTPUT', 'plan_hash · Grounded', {
+        anchor: 'end', titleSize: 8.4, specSize: 6.5, fill: DARK_INK, specFill: DARK_SUB, halo: SKY_TOP_HALO, gap: 10
       }),
-      pointerArrow(innerX + innerW - 76, postY + 36, peakX + 18, postY + 76, { color: DARK_INK, halo: SKY_TOP_HALO, width: 1.25 })
-    );
-
-    // Left billowing plume: REPLAN & EVALS
-    labels.push(
-      annotBlock(innerX, postY + 90, 'REPLAN & EVALS', '(Auto-Replan · Golden)', {
-        anchor: 'start', titleSize: 8.1, subSize: 6.7, fill: CHALK_INK, subFill: CHALK_SUB, halo: '#3E4552', gap: 10
+      elbowLeader(innerX + innerW, postY + 36, innerX + innerW - 92, postY + 36, peakX + 18, postY + 80, {
+        color: DARK_INK, halo: SKY_TOP_HALO, dotFill: '#DC4D21', width: 1.05
       })
     );
 
-    // Left tephra curtain: TEPHRA + 2 vertical arrows
+    // Left anvil plume: REPLAN & EVALS
     labels.push(
-      annotText(innerX + 2, postY + 144, 'TEPHRA', {
-        anchor: 'start', size: 7.4, weight: '700', fill: DARK_INK, halo: TEPHRA_HALO, haloW: 2.4, family: FONT_MONO
-      }),
-      pointerArrow(innerX + 12, postY + 150, innerX + 12, postY + 172, { color: DARK_INK, width: 1.0, headLen: 4.5, headHalfW: 2.2 }),
-      pointerArrow(innerX + 24, postY + 150, innerX + 24, postY + 172, { color: DARK_INK, width: 1.0, headLen: 4.5, headHalfW: 2.2 })
+      featureBlock(innerX + 2, postY + 112, 'REPLAN & EVALS', 'Auto-Replan · Golden', {
+        anchor: 'start', titleSize: 8.1, specSize: 6.4, fill: CHALK_INK, specFill: CHALK_SUB, halo: '#2D3545', gap: 9.5
+      })
     );
 
-    // Mid-right sky: CRATER GUARDRAILS
+    // Left tephra curtain: TEPHRA + 2 wind-slanted rain arrows
     labels.push(
-      annotBlock(innerX + innerW, postY + 114, 'CRATER · GUARDRAILS', '(Pre · XML · Post-LLM)', {
-        anchor: 'end', titleSize: 8.2, subSize: 6.8, fill: DARK_INK, subFill: DARK_SUB, halo: SKY_MID_HALO, gap: 10
+      annotText(innerX + 2, postY + 162, 'TEPHRA', {
+        anchor: 'start', size: 7.4, weight: '700', fill: DARK_INK, halo: TEPHRA_HALO, haloW: 2.4, family: FONT_MONO
       }),
-      pointerArrow(innerX + innerW - 76, postY + 128, peakX + 12, craterY - 2, { color: DARK_INK, halo: SKY_MID_HALO, width: 1.25 })
+      rainArrow(innerX + 14, postY + 168, innerX + 9, postY + 188, DARK_INK),
+      rainArrow(innerX + 26, postY + 168, innerX + 21, postY + 188, DARK_INK)
+    );
+
+    // Mid-right sky: CRATER · GUARDRAILS
+    labels.push(
+      featureBlock(innerX + innerW, postY + 118, 'CRATER · GUARDRAILS', 'Pre · XML · Post-LLM', {
+        anchor: 'end', titleSize: 8.3, specSize: 6.5, fill: DARK_INK, specFill: DARK_SUB, halo: SKY_MID_HALO, gap: 10
+      }),
+      elbowLeader(innerX + innerW, postY + 132, innerX + innerW - 86, postY + 132, peakX + 12, craterY - 1, {
+        color: DARK_INK, halo: SKY_MID_HALO, dotFill: '#DC4D21', width: 1.05
+      })
     );
 
     // Mid-left sky: 15 TOOL CALLS
     labels.push(
-      annotBlock(innerX, postY + 194, '15 TOOL CALLS', '(Dijkstra · PDF · Budget)', {
-        anchor: 'start', titleSize: 8.2, subSize: 6.8, fill: DARK_INK, subFill: DARK_SUB, halo: SKY_LOW_HALO, gap: 10
+      featureBlock(innerX, postY + 204, '15 TOOL CALLS', 'Dijkstra · PDF · Budget', {
+        anchor: 'start', titleSize: 8.2, specSize: 6.4, fill: DARK_INK, specFill: DARK_SUB, halo: SKY_LOW_HALO, gap: 9.5
       }),
-      pointerArrow(innerX + 94, postY + 206, peakX - 60, craterY + 38, { color: DARK_INK, halo: SKY_LOW_HALO, width: 1.25 })
-    );
-
-    // Lower-right sky: FLANK BLOCKED
-    labels.push(
-      annotBlock(innerX + innerW, postY + 190, 'FLANK · BLOCKED', '(Jailbreak · Leak)', {
-        anchor: 'end', titleSize: 8.2, subSize: 6.8, fill: '#7A101E', subFill: '#54121B', halo: SKY_LOW_HALO, gap: 10
-      }),
-      pointerArrow(innerX + innerW - 56, postY + 204, peakX + 58, craterY + 38, { color: '#8F1626', halo: SKY_LOW_HALO, width: 1.25 })
-    );
-
-    // Left 4 Cutaway Strata Bands (dynamically centered inside each band, ZERO boxes!)
-    labels.push(
-      annotBlock(innerX + 2, blockTopY + bandH * 0.105, 'L4 · AUTO-CONTEXT', '(5 Blocks · 6-Turn Trim)', {
-        anchor: 'start', titleSize: 7.9, subSize: 6.6, fill: CHALK_INK, subFill: CHALK_SUB, halo: DARK_HALO, gap: 9.5
-      }),
-      annotBlock(innerX + 2, blockTopY + bandH * 0.325, 'L3 · HYBRID RAG', '(Knowledge · Memory)', {
-        anchor: 'start', titleSize: 7.9, subSize: 6.6, fill: CHALK_INK, subFill: CHALK_SUB, halo: DARK_HALO, gap: 9.5
-      }),
-      annotBlock(innerX + 2, blockTopY + bandH * 0.545, 'L2 · VECTOR DB', '(pgvector HNSW · trgm)', {
-        anchor: 'start', titleSize: 7.9, subSize: 6.6, fill: CHALK_INK, subFill: CHALK_SUB, halo: DARK_HALO, gap: 9.5
-      }),
-      annotBlock(innerX + 2, blockTopY + bandH * 0.755, 'L1 · EMBEDDING', '(Docs · PDF · 768-d)', {
-        anchor: 'start', titleSize: 7.9, subSize: 6.6, fill: CHALK_INK, subFill: CHALK_SUB, halo: DARK_HALO, gap: 9.5
+      elbowLeader(innerX, postY + 218, innerX + 92, postY + 218, peakX - 46, craterY + 52, {
+        color: DARK_INK, halo: SKY_LOW_HALO, dotFill: '#C82D24', width: 1.05
       })
     );
 
-    // Right Cutaway: CONDUIT (SYS PROMPT & ADK) + MAGMA (FINE-TUNING & LLM)
+    // Lower-right sky: FLANK · BLOCKED
+    labels.push(
+      featureBlock(innerX + innerW, postY + 196, 'FLANK · BLOCKED', 'Jailbreak · Leak', {
+        anchor: 'end', titleSize: 8.2, specSize: 6.4, fill: '#7A1422', specFill: '#54141D', halo: SKY_LOW_HALO, gap: 9.5
+      }),
+      elbowLeader(innerX + innerW, postY + 210, innerX + innerW - 64, postY + 210, peakX + 56, craterY + 36, {
+        color: '#8F1626', halo: SKY_LOW_HALO, dotFill: '#FF4764', width: 1.05
+      })
+    );
+
+    // Left 4 Cutaway Strata Bands (dynamically centered inside each band + subtle index dot)
+    const mobStrata = [
+      { f: 0.105, dot: '#7EB6FF', title: 'L4 · AUTO-CONTEXT', spec: '5 Blocks · 6-Turn Trim' },
+      { f: 0.325, dot: '#6ED4D8', title: 'L3 · HYBRID RAG',   spec: 'Knowledge · Memory' },
+      { f: 0.545, dot: '#F7A678', title: 'L2 · VECTOR DB',    spec: 'pgvector HNSW · trgm' },
+      { f: 0.755, dot: '#D9C89A', title: 'L1 · EMBEDDING',    spec: 'Docs · PDF · 768-d' }
+    ];
+    for (const st of mobStrata) {
+      const sy = blockTopY + bandH * st.f;
+      labels.push(
+        `<circle cx="${num(innerX + 4)}" cy="${num(sy - 3)}" r="2.3" fill="${st.dot}"/>`,
+        featureBlock(innerX + 11, sy, st.title, st.spec, {
+          anchor: 'start', titleSize: 7.9, specSize: 6.4, fill: CHALK_INK, specFill: CHALK_SUB, halo: DARK_HALO, gap: 9.5
+        })
+      );
+    }
+
+    // Right Cutaway: CONDUIT + MAGMA
     const condY = blockTopY + bandH * 0.32;
     const magY = blockTopY + bandH * 0.79;
     labels.push(
-      annotBlock(peakX + 34, condY, 'SYS PROMPT & ADK', '(10-Step Conduit)', {
-        anchor: 'start', titleSize: 8.0, subSize: 6.7, fill: CHALK_INK, subFill: CHALK_SUB, halo: DARK_HALO, gap: 9.5
+      featureBlock(peakX + 34, condY, 'SYS PROMPT & ADK', '10-Step Conduit', {
+        anchor: 'start', titleSize: 8.0, specSize: 6.4, fill: CHALK_INK, specFill: CHALK_SUB, halo: DARK_HALO, gap: 9.5
       }),
-      pointerArrow(peakX + 30, condY - 2, peakX + 9, condY - 6, { color: '#FFF4C4', halo: DARK_HALO, width: 1.25 }),
-      annotBlock(peakX + 42, magY, 'FINE-TUNING & LLM', '(Fallback · LoRA · SFT)', {
-        anchor: 'start', titleSize: 8.1, subSize: 6.7, fill: '#FFD966', subFill: CHALK_INK, halo: DARK_HALO, gap: 9.5
+      elbowLeader(peakX + 124, condY + 13, peakX + 32, condY + 13, peakX + 8, condY - 4, {
+        color: '#FFF5CC', halo: DARK_HALO, dotFill: '#FFD972', width: 1.05
       }),
-      pointerArrow(peakX + 38, magY + 1, peakX + 18, magY + 6, { color: '#FFD966', halo: DARK_HALO, width: 1.25 })
+      featureBlock(peakX + 42, magY, 'FINE-TUNING & LLM', 'Fallback · LoRA · SFT', {
+        anchor: 'start', titleSize: 8.1, specSize: 6.4, fill: '#FFD972', specFill: CHALK_INK, halo: DARK_HALO, gap: 9.5
+      }),
+      elbowLeader(peakX + 132, magY + 13, peakX + 40, magY + 13, peakX + 16, magY + 4, {
+        color: '#FFD972', halo: DARK_HALO, dotFill: '#F59B38', width: 1.05
+      })
     );
   } else {
-    // --- DESKTOP 800x544 EDITORIAL GEOLOGICAL ATLAS ---
-    // Top-right open sky: ERUPTION -> HITL VERIFIED OUTPUT
+    // --- DESKTOP 800x544 VOLCANIC RISOGRAPH ATLAS ---
+    // Top-right open sky: ERUPTION · HITL OUTPUT
     labels.push(
-      annotBlock(innerX + innerW, postY + 26, 'ERUPTION · HITL VERIFIED OUTPUT', '(plan_hash Gate · Grounded Action)', {
-        anchor: 'end', titleSize: 9.6, subSize: 7.8, fill: DARK_INK, subFill: DARK_SUB, halo: SKY_TOP_HALO, gap: 11.5
+      featureBlock(innerX + innerW, postY + 26, 'ERUPTION · HITL OUTPUT', 'plan_hash Gate · Grounded Action', {
+        anchor: 'end', titleSize: 10.0, specSize: 7.4, fill: DARK_INK, specFill: DARK_SUB, halo: SKY_TOP_HALO, gap: 11.5
       }),
-      pointerArrow(innerX + innerW - 184, postY + 34, peakX + 26, postY + 68, { color: DARK_INK, halo: SKY_TOP_HALO, width: 1.35 })
-    );
-
-    // Left billowing drift plume: PLUME · REPLAN & EVALS
-    labels.push(
-      annotBlock(innerX + 148, postY + postH * 0.168, 'PLUME · REPLAN & EVALS', '(Event Auto-Replan · Golden Evals)', {
-        anchor: 'middle', titleSize: 9.1, subSize: 7.5, fill: CHALK_INK, subFill: CHALK_SUB, halo: '#3E4552', gap: 11
+      elbowLeader(innerX + innerW, postY + 42, innerX + innerW - 168, postY + 42, peakX + 26, postY + 72, {
+        color: DARK_INK, halo: SKY_TOP_HALO, dotFill: '#DC4D21', width: 1.15
       })
     );
 
-    // Far-left tephra ashfall curtain + 2 vertical rain arrows
+    // Left anvil plume: REPLAN & EVALS
     labels.push(
-      annotBlock(innerX + 4, postY + postH * 0.315, 'TEPHRA', '(Eval Traces)', {
-        anchor: 'start', titleSize: 9.0, subSize: 7.5, fill: DARK_INK, subFill: DARK_SUB, halo: TEPHRA_HALO, gap: 11
-      }),
-      pointerArrow(innerX + 22, postY + postH * 0.355, innerX + 22, postY + postH * 0.425, { color: DARK_INK, width: 1.1, headLen: 5.0, headHalfW: 2.3 }),
-      pointerArrow(innerX + 38, postY + postH * 0.355, innerX + 38, postY + postH * 0.425, { color: DARK_INK, width: 1.1, headLen: 5.0, headHalfW: 2.3 })
+      featureBlock(innerX + 154, postY + postH * 0.215, 'REPLAN & EVALS', 'Event Auto-Replan · Golden Evals', {
+        anchor: 'middle', titleSize: 9.4, specSize: 7.2, fill: CHALK_INK, specFill: CHALK_SUB, halo: '#2D3545', gap: 11
+      })
     );
 
-    // Mid-left open sky: LAVA FLOW · 15 TOOL CALLS
+    // Far-left tephra curtain: TEPHRA + 2 wind-slanted rain arrows
     labels.push(
-      annotBlock(innerX + 266, postY + postH * 0.395, 'LAVA FLOW · 15 TOOL CALLS', '(Dijkstra Route · PDF Inspect · Budget)', {
-        anchor: 'end', titleSize: 9.3, subSize: 7.6, fill: DARK_INK, subFill: DARK_SUB, halo: SKY_LOW_HALO, gap: 11
+      featureBlock(innerX + 4, postY + postH * 0.355, 'TEPHRA', 'Eval Traces', {
+        anchor: 'start', titleSize: 9.0, specSize: 7.2, fill: DARK_INK, specFill: DARK_SUB, halo: TEPHRA_HALO, gap: 10.5
       }),
-      pointerArrow(innerX + 272, postY + postH * 0.402, peakX - 118, craterY + 38, { color: DARK_INK, halo: SKY_LOW_HALO, width: 1.35 })
+      rainArrow(innerX + 22, postY + postH * 0.395, innerX + 15, postY + postH * 0.460, DARK_INK),
+      rainArrow(innerX + 38, postY + postH * 0.395, innerX + 31, postY + postH * 0.460, DARK_INK)
+    );
+
+    // Mid-left open sky: 15 TOOL CALLS · LAVA FLOW
+    labels.push(
+      featureBlock(innerX + 266, postY + postH * 0.415, '15 TOOL CALLS · LAVA FLOW', 'Dijkstra Route · PDF Inspect · Budget', {
+        anchor: 'end', titleSize: 9.5, specSize: 7.3, fill: DARK_INK, specFill: DARK_SUB, halo: SKY_LOW_HALO, gap: 11
+      }),
+      elbowLeader(innerX + 98, postY + postH * 0.415 + 15, innerX + 270, postY + postH * 0.415 + 15, peakX - 114, craterY + 38, {
+        color: DARK_INK, halo: SKY_LOW_HALO, dotFill: '#C82D24', width: 1.15
+      })
     );
 
     // Mid-right open sky: CRATER · 3-LAYER GUARDRAILS
     labels.push(
-      annotBlock(innerX + innerW, postY + 104, 'CRATER · 3-LAYER GUARDRAILS', '(Pre-LLM · XML Isolation · Post-LLM)', {
-        anchor: 'end', titleSize: 9.4, subSize: 7.6, fill: DARK_INK, subFill: DARK_SUB, halo: SKY_MID_HALO, gap: 11
+      featureBlock(innerX + innerW, postY + 106, 'CRATER · 3-LAYER GUARDRAILS', 'Pre-LLM · XML Isolation · Post-LLM', {
+        anchor: 'end', titleSize: 9.7, specSize: 7.3, fill: DARK_INK, specFill: DARK_SUB, halo: SKY_MID_HALO, gap: 11
       }),
-      pointerArrow(innerX + innerW - 178, postY + 114, peakX + 18, craterY - 2, { color: DARK_INK, halo: SKY_MID_HALO, width: 1.35 })
+      elbowLeader(innerX + innerW, postY + 122, innerX + innerW - 178, postY + 122, peakX + 18, craterY - 1, {
+        color: DARK_INK, halo: SKY_MID_HALO, dotFill: '#DC4D21', width: 1.15
+      })
     );
 
     // Lower-right open sky: FLANK VENT · BLOCKED
     labels.push(
-      annotBlock(innerX + innerW, postY + 182, 'FLANK VENT · BLOCKED', '(Jailbreak · Prompt Leak · Off-Topic)', {
-        anchor: 'end', titleSize: 9.3, subSize: 7.6, fill: '#7A101E', subFill: '#54121B', halo: SKY_LOW_HALO, gap: 11
+      featureBlock(innerX + innerW, postY + 186, 'FLANK VENT · BLOCKED', 'Jailbreak · Prompt Leak · Off-Topic', {
+        anchor: 'end', titleSize: 9.6, specSize: 7.3, fill: '#7A1422', specFill: '#54141D', halo: SKY_LOW_HALO, gap: 11
       }),
-      pointerArrow(innerX + innerW - 144, postY + 194, peakX + 104, craterY + 38, { color: '#8F1626', halo: SKY_LOW_HALO, width: 1.35 })
-    );
-
-    // Left 4 Cutaway Strata Bands (dynamically centered inside each band, ZERO cards!)
-    labels.push(
-      annotBlock(innerX + 8, blockTopY + bandH * 0.105, 'L4 · AUTO-CONTEXT & TRIM', '(Memory · Cart · Wallet · 6-Turn Trim)', {
-        anchor: 'start', titleSize: 9.0, subSize: 7.5, fill: CHALK_INK, subFill: CHALK_SUB, halo: DARK_HALO, gap: 10.5
-      }),
-      annotBlock(innerX + 8, blockTopY + bandH * 0.325, 'L3 · HYBRID RAG & MEMORY', '(Knowledge Chunks · User Preferences)', {
-        anchor: 'start', titleSize: 9.0, subSize: 7.5, fill: CHALK_INK, subFill: CHALK_SUB, halo: DARK_HALO, gap: 10.5
-      }),
-      annotBlock(innerX + 8, blockTopY + bandH * 0.545, 'L2 · VECTOR DB · pgvector', '(HNSW Cosine · pg_trgm Hybrid Index)', {
-        anchor: 'start', titleSize: 9.0, subSize: 7.5, fill: CHALK_INK, subFill: CHALK_SUB, halo: DARK_HALO, gap: 10.5
-      }),
-      annotBlock(innerX + 8, blockTopY + bandH * 0.755, 'L1 · DATA & EMBEDDING', '(Docs · PDF · 768-d Dense Vectors)', {
-        anchor: 'start', titleSize: 9.0, subSize: 7.5, fill: CHALK_INK, subFill: CHALK_SUB, halo: DARK_HALO, gap: 10.5
+      elbowLeader(innerX + innerW, postY + 202, innerX + innerW - 148, postY + 202, peakX + 100, craterY + 38, {
+        color: '#8F1626', halo: SKY_LOW_HALO, dotFill: '#FF4764', width: 1.15
       })
     );
 
-    // Right Geological Cutaway: CONDUIT (SYS PROMPT & ADK) + MAGMA (LLM CORE & FINE-TUNING)
+    // Left 4 Cutaway Strata Bands (dynamically centered + subtle mineral index dot, ZERO cards!)
+    const deskStrata = [
+      { f: 0.105, dot: '#7EB6FF', title: 'L4 · AUTO-CONTEXT & TRIM', spec: 'Memory · Cart · Wallet · 6-Turn Trim' },
+      { f: 0.325, dot: '#6ED4D8', title: 'L3 · HYBRID RAG & MEMORY', spec: 'Knowledge Chunks · User Preferences' },
+      { f: 0.545, dot: '#F7A678', title: 'L2 · VECTOR DB · pgvector', spec: 'HNSW Cosine · pg_trgm Hybrid Index' },
+      { f: 0.755, dot: '#D9C89A', title: 'L1 · DATA & EMBEDDING',    spec: 'Docs · PDF · 768-d Dense Vectors' }
+    ];
+    for (const st of deskStrata) {
+      const sy = blockTopY + bandH * st.f;
+      labels.push(
+        `<circle cx="${num(innerX + 5)}" cy="${num(sy - 3.2)}" r="2.6" fill="${st.dot}"/>`,
+        featureBlock(innerX + 14, sy, st.title, st.spec, {
+          anchor: 'start', titleSize: 9.2, specSize: 7.3, fill: CHALK_INK, specFill: CHALK_SUB, halo: DARK_HALO, gap: 10.5
+        })
+      );
+    }
+
+    // Right Geological Cutaway: CONDUIT + MAGMA CHAMBER
     const condY = blockTopY + bandH * 0.31;
     const magY = blockTopY + bandH * 0.78;
     labels.push(
-      annotBlock(peakX + 82, condY, 'CONDUIT · SYS PROMPT & ADK', '(10-Step Agent Loop · XML Isolation)', {
-        anchor: 'start', titleSize: 9.3, subSize: 7.6, fill: CHALK_INK, subFill: CHALK_SUB, halo: DARK_HALO, gap: 11
+      featureBlock(peakX + 82, condY, 'CONDUIT · SYS PROMPT & ADK', '10-Step Agent Loop · XML Isolation', {
+        anchor: 'start', titleSize: 9.5, specSize: 7.3, fill: CHALK_INK, specFill: CHALK_SUB, halo: DARK_HALO, gap: 11
       }),
-      pointerArrow(peakX + 76, condY, peakX + 14, condY - 12, { color: '#FFF4C4', halo: DARK_HALO, width: 1.35 }),
-      annotBlock(peakX + 82, magY, 'MAGMA · LLM CORE & FINE-TUNING', '(Model Fallback · LoRA · SFT · GGUF)', {
-        anchor: 'start', titleSize: 9.3, subSize: 7.6, fill: '#FFD966', subFill: CHALK_INK, halo: DARK_HALO, gap: 11
+      elbowLeader(peakX + 252, condY + 15, peakX + 78, condY + 15, peakX + 12, condY - 8, {
+        color: '#FFF5CC', halo: DARK_HALO, dotFill: '#FFD972', width: 1.15
       }),
-      pointerArrow(peakX + 76, magY + 2, peakX + 36, magY + 8, { color: '#FFD966', halo: DARK_HALO, width: 1.35 })
+      featureBlock(peakX + 82, magY, 'MAGMA · LLM CORE & FINE-TUNING', 'Model Fallback · LoRA · SFT · GGUF', {
+        anchor: 'start', titleSize: 9.5, specSize: 7.3, fill: '#FFD972', specFill: CHALK_INK, halo: DARK_HALO, gap: 11
+      }),
+      elbowLeader(peakX + 262, magY + 15, peakX + 78, magY + 15, peakX + 34, magY + 6, {
+        color: '#FFD972', halo: DARK_HALO, dotFill: '#F59B38', width: 1.15
+      })
     );
   }
 
-  // 7. Bottom Obsidian Legend Bar (#111520)
+  // 5. Bottom Obsidian Legend Bar (#111520)
   const botY = r.y + r.h - 28;
   const footTextY = r.y + r.h - 11;
   const bottomStrip = [
     `<rect x="${num(r.x + 1)}" y="${num(botY)}" width="${num(r.w - 2)}" height="27" fill="#111520"/>`,
-    `<line x1="${num(r.x + 1)}" y1="${num(botY)}" x2="${num(r.x + r.w - 1)}" y2="${num(botY)}" stroke="rgba(252,227,164,0.28)" stroke-width="0.8"/>`,
-    `<circle cx="${num(innerX + 4)}" cy="${num(footTextY - 3)}" r="3" fill="#FF9B26"/>`,
-    `<text x="${num(innerX + 13)}" y="${num(footTextY)}" font-family="${FONT_MONO}" font-size="${mobile ? 7.0 : 8.0}" letter-spacing="0.05em" fill="#FCE3A4">${mobile ? 'PGVECTOR · RAG · 15 TOOLS · GUARDRAILS → ERUPTION' : 'L1–L4 EMBEDDING · PGVECTOR · RAG · CONTEXT + MAGMA LLM → 15 TOOLS &amp; GUARDRAILS → HITL ERUPTION'}</text>`,
-    `<text x="${num(innerX + innerW)}" y="${num(footTextY)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${mobile ? 7.0 : 8.0}" letter-spacing="0.06em" fill="#DDD2BE">${mobile ? '8×8 BAYER' : '8×8 BAYER ATLAS'}</text>`
+    `<line x1="${num(r.x + 1)}" y1="${num(botY)}" x2="${num(r.x + r.w - 1)}" y2="${num(botY)}" stroke="rgba(248,229,204,0.28)" stroke-width="0.8"/>`,
+    `<circle cx="${num(innerX + 4)}" cy="${num(footTextY - 3)}" r="3" fill="#F59B38"/>`,
+    `<text x="${num(innerX + 13)}" y="${num(footTextY)}" font-family="${FONT_MONO}" font-size="${mobile ? 7.0 : 8.0}" letter-spacing="0.05em" fill="#F2CCA0">${mobile ? 'PGVECTOR · RAG · 15 TOOLS · GUARDRAILS → ERUPTION' : 'L1–L4 EMBEDDING · PGVECTOR · RAG · CONTEXT + MAGMA LLM → 15 TOOLS &amp; GUARDRAILS → HITL ERUPTION'}</text>`,
+    `<text x="${num(innerX + innerW)}" y="${num(footTextY)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${mobile ? 7.0 : 8.0}" letter-spacing="0.06em" fill="#E0D6C4">${mobile ? 'RISOGRAPH ATLAS' : '8×8 BAYER RISOGRAPH'}</text>`
   ].join('');
 
   return svgDoc({
     w: W,
     h: H,
-    label: 'MY AI PIPELINE — Geological Volcanic Anatomy: Data & 768-d Embedding, pgvector HNSW Vector DB, Hybrid RAG & Long-Term Memory, Auto-Context & 6-Turn Trim, Fine-Tuning & LLM Core Magma Chamber, System Prompt & ADK Conduit, 15 Tool Calls Lava Flow, 3-Layer Guardrails Crater, Flank Blocked Vent, and HITL Verified Eruption Output',
-    fonts: ['geist', 'mono'],
+    label: 'My AI Pipeline — Volcanic Risograph Geological Atlas: Data & 768-d Embedding, pgvector HNSW Vector DB, Hybrid RAG & Long-Term Memory, Auto-Context & 6-Turn Trim, Fine-Tuning & LLM Core Magma Chamber, System Prompt & ADK Conduit, 15 Tool Calls Lava Flow, 3-Layer Guardrails Crater, Flank Blocked Vent, and HITL Verified Eruption Output',
+    fonts: ['geist', 'serif', 'mono'],
     defs: defs.join(''),
     extraCss: `text{font-family:${FONT_SANS};}`,
-    body: pl.markup + topBar + anims.join('') + labels.join('') + bottomStrip
+    body: pl.markup + topBar + drafts.join('') + anims.join('') + labels.join('') + bottomStrip
   });
 }
