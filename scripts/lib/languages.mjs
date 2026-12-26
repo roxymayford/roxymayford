@@ -22,6 +22,15 @@ const EXCLUDED_LOWER = new Set(
 export const MAX_REPO_LANG_BYTES = 1_500_000;
 export const JUPYTER_WEIGHT = 0.12;
 
+export const ALLOWED_PRIVATE_REPOS = new Set([
+  'roxymayford/costku',
+  'costku',
+  'roxymayford/porto-new',
+  'porto-new',
+  'inayasal/lazego',
+  'lazego'
+]);
+
 export const LANGUAGE_PALETTE = {
   dark: [
     '#5AB9FC',
@@ -84,10 +93,11 @@ function normalizePercentages(items) {
 }
 
 /**
- * Aggregates language bytes across owned repositories with outlier protection.
+ * Aggregates language bytes across repositories with outlier protection and
+ * optional private repository allowlisting.
  *
- * @param {Array<{ name?: string, isPrivate?: boolean, languages?: Array<{ name: string, size: number }> }>} repos
- * @param {{ maxItems?: number }} [options]
+ * @param {Array<{ name?: string, nameWithOwner?: string, isPrivate?: boolean, languages?: Array<{ name: string, size: number }> }>} repos
+ * @param {{ maxItems?: number, allowedPrivateRepos?: Set<string> | string[] | null }} [options]
  * @returns {{
  *   totalRepos: number,
  *   analyzedRepos: number,
@@ -95,7 +105,7 @@ function normalizePercentages(items) {
  *   items: Array<{ name: string, bytes: number, pct: number, repoCount: number, colorDark: string, colorLight: string }>
  * }}
  */
-export function aggregateLanguages(repos, { maxItems = 6 } = {}) {
+export function aggregateLanguages(repos, { maxItems = 6, allowedPrivateRepos = null } = {}) {
   if (!Array.isArray(repos) || repos.length === 0) {
     return {
       totalRepos: 0,
@@ -105,12 +115,25 @@ export function aggregateLanguages(repos, { maxItems = 6 } = {}) {
     };
   }
 
-  // Deduplicate mirror repos whose names differ only by case
+  const allowedPrivateSet = allowedPrivateRepos
+    ? new Set(Array.from(allowedPrivateRepos, (s) => String(s).trim().toLowerCase()))
+    : null;
+
+  // Filter private repos (when allowlist is set) and deduplicate mirror repos
   const seenNames = new Set();
   const dedupedRepos = [];
   for (const repo of repos) {
     if (!repo || typeof repo !== 'object') continue;
-    const key = typeof repo.name === 'string' ? repo.name.trim().toLowerCase() : '';
+    const rawName = typeof repo.name === 'string' ? repo.name.trim().toLowerCase() : '';
+    const rawFull = typeof repo.nameWithOwner === 'string' ? repo.nameWithOwner.trim().toLowerCase() : '';
+
+    if (repo.isPrivate === true && allowedPrivateSet) {
+      if (!allowedPrivateSet.has(rawFull) && !allowedPrivateSet.has(rawName)) {
+        continue;
+      }
+    }
+
+    const key = rawFull || rawName;
     if (key) {
       if (seenNames.has(key)) continue;
       seenNames.add(key);

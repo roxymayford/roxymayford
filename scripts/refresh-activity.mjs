@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { aggregateLanguages } from './lib/languages.mjs';
+import { ALLOWED_PRIVATE_REPOS, aggregateLanguages } from './lib/languages.mjs';
 import { computeActivityStats } from './lib/heatmap.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -39,6 +39,7 @@ query ProfileActivity($login: String!) {
     ) {
       nodes {
         name
+        nameWithOwner
         isPrivate
         pushedAt
         languages(first: 10, orderBy: { field: SIZE, direction: DESC }) {
@@ -121,6 +122,50 @@ async function fetchGraphQL(token, login) {
   return json.data.user;
 }
 
+const EXTRA_REPO_QUERY = `
+query ExtraRepo($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    name
+    nameWithOwner
+    isPrivate
+    languages(first: 10, orderBy: { field: SIZE, direction: DESC }) {
+      edges {
+        size
+        node {
+          name
+        }
+      }
+    }
+  }
+}
+`;
+
+const EXTRA_PRIVATE_REPOS = [
+  { owner: 'Inayasal', name: 'LazeGO' }
+];
+
+async function fetchExtraRepo(token, owner, name) {
+  try {
+    const res = await fetch('https://api.github.com/graphql', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'User-Agent': 'roxymayford-profile-refresh/1.0'
+      },
+      body: JSON.stringify({
+        query: EXTRA_REPO_QUERY,
+        variables: { owner, name }
+      })
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return json.data?.repository ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function pickLatestPublicCommit(repoNodes) {
   const candidates = [];
 
@@ -184,6 +229,7 @@ async function main() {
 
   const normalizedRepos = repoNodes.map((repo) => ({
     name: repo.name,
+    nameWithOwner: repo.nameWithOwner,
     isPrivate: Boolean(repo.isPrivate),
     languages: (repo.languages?.edges || [])
       .filter((e) => e?.node?.name && Number(e.size) > 0)
@@ -193,7 +239,26 @@ async function main() {
       }))
   }));
 
-  const languages = aggregateLanguages(normalizedRepos);
+  for (const extra of EXTRA_PRIVATE_REPOS) {
+    const extraNode = await fetchExtraRepo(token, extra.owner, extra.name);
+    if (extraNode) {
+      normalizedRepos.push({
+        name: extraNode.name,
+        nameWithOwner: extraNode.nameWithOwner,
+        isPrivate: Boolean(extraNode.isPrivate),
+        languages: (extraNode.languages?.edges || [])
+          .filter((e) => e?.node?.name && Number(e.size) > 0)
+          .map((e) => ({
+            name: e.node.name,
+            size: Number(e.size)
+          }))
+      });
+    }
+  }
+
+  const languages = aggregateLanguages(normalizedRepos, {
+    allowedPrivateRepos: ALLOWED_PRIVATE_REPOS
+  });
   const latestCommit = pickLatestPublicCommit(repoNodes);
   const publicRepos = Number(user.publicRepos?.totalCount) || 0;
 

@@ -1,6 +1,6 @@
 {
   "user": "roxymayford",
-  "fetched": "2026-12-26T04:09:48.369Z",
+  "fetched": "2026-12-26T04:29:02.411Z",
   "total": 993,
   "activeDays": 90,
   "bestStreak": 26,
@@ -1503,55 +1503,55 @@
     }
   ],
   "languages": {
-    "totalRepos": 38,
-    "analyzedRepos": 33,
-    "totalWeightedBytes": 20865641,
+    "totalRepos": 28,
+    "analyzedRepos": 24,
+    "totalWeightedBytes": 13703238,
     "items": [
       {
         "name": "Python",
-        "bytes": 5056124,
-        "pct": 28.4,
-        "repoCount": 15,
+        "bytes": 3243247,
+        "pct": 27,
+        "repoCount": 10,
         "colorDark": "#5AB9FC",
         "colorLight": "#1332D6"
       },
       {
-        "name": "TypeScript",
-        "bytes": 3679105,
-        "pct": 20.6,
-        "repoCount": 14,
+        "name": "Dart",
+        "bytes": 3104775,
+        "pct": 25.9,
+        "repoCount": 3,
         "colorDark": "#E8B49A",
         "colorLight": "#EB6438"
       },
       {
-        "name": "Kotlin",
-        "bytes": 3038960,
-        "pct": 17.1,
-        "repoCount": 5,
+        "name": "TypeScript",
+        "bytes": 2329647,
+        "pct": 19.4,
+        "repoCount": 14,
         "colorDark": "#1332D6",
         "colorLight": "#0F4C81"
       },
       {
-        "name": "Dart",
-        "bytes": 3038671,
-        "pct": 17.1,
+        "name": "Kotlin",
+        "bytes": 1532039,
+        "pct": 12.8,
         "repoCount": 3,
         "colorDark": "#EB6438",
         "colorLight": "#B86B27"
       },
       {
-        "name": "Go",
-        "bytes": 1500000,
-        "pct": 8.4,
-        "repoCount": 1,
+        "name": "JavaScript",
+        "bytes": 1039929,
+        "pct": 8.7,
+        "repoCount": 16,
         "colorDark": "#C9DAFF",
         "colorLight": "#2B59C3"
       },
       {
         "name": "Rust",
-        "bytes": 1489848,
-        "pct": 8.4,
-        "repoCount": 2,
+        "bytes": 744924,
+        "pct": 6.2,
+        "repoCount": 1,
         "colorDark": "#F6B55E",
         "colorLight": "#4F5D75"
       }

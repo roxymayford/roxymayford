@@ -13,6 +13,7 @@ import {
   portraitDitherPlate
 } from './lib/bayer.mjs';
 import {
+  ALLOWED_PRIVATE_REPOS,
   EXCLUDED_LANGUAGES,
   JUPYTER_WEIGHT,
   MAX_REPO_LANG_BYTES,
@@ -198,6 +199,63 @@ test('languages.mjs: single-repo cap (1_500_000) prevents a 58MB Python repo fro
   assert.ok(py, 'Python should be present');
   assert.equal(py.bytes, 1_500_000, 'Python bytes should be capped at 1,500,000');
   assert.ok(py.pct < 80, `expected Python share < 80%, got ${py.pct}%`);
+});
+
+test('languages.mjs: allowedPrivateRepos includes costku, porto-new, LazeGO and excludes other private repos', () => {
+  const res = aggregateLanguages(
+    [
+      {
+        name: 'yggdrasil-midgard',
+        nameWithOwner: 'roxymayford/yggdrasil-midgard',
+        isPrivate: false,
+        languages: [{ name: 'Kotlin', size: 500_000 }]
+      },
+      {
+        name: 'costku',
+        nameWithOwner: 'roxymayford/costku',
+        isPrivate: true,
+        languages: [{ name: 'Python', size: 600_000 }]
+      },
+      {
+        name: 'porto-new',
+        nameWithOwner: 'roxymayford/porto-new',
+        isPrivate: true,
+        languages: [{ name: 'TypeScript', size: 300_000 }]
+      },
+      {
+        name: 'LazeGO',
+        nameWithOwner: 'Inayasal/LazeGO',
+        isPrivate: true,
+        languages: [
+          { name: 'Dart', size: 400_000 },
+          { name: 'Go', size: 200_000 }
+        ]
+      },
+      {
+        name: 'Anelinda',
+        nameWithOwner: 'roxymayford/Anelinda',
+        isPrivate: true,
+        languages: [{ name: 'Ruby', size: 900_000 }]
+      },
+      {
+        name: 'nimira',
+        nameWithOwner: 'roxymayford/nimira',
+        isPrivate: true,
+        languages: [{ name: 'Swift', size: 900_000 }]
+      }
+    ],
+    { allowedPrivateRepos: ALLOWED_PRIVATE_REPOS }
+  );
+
+  const names = res.items.map((i) => i.name);
+  assert.equal(res.analyzedRepos, 4);
+  assert.ok(names.includes('Python'), 'costku Python should be included');
+  assert.ok(names.includes('TypeScript'), 'porto-new TypeScript should be included');
+  assert.ok(names.includes('Dart'), 'Inayasal/LazeGO Dart should be included');
+  assert.ok(names.includes('Go'), 'Inayasal/LazeGO Go should be included');
+  assert.ok(names.includes('Kotlin'), 'public repo Kotlin should be included');
+  assert.ok(!names.includes('Ruby'), 'non-allowlisted private repo Anelinda should be excluded');
+  assert.ok(!names.includes('Swift'), 'non-allowlisted private repo nimira should be excluded');
 });
 
 test('languages.mjs: Jupyter Notebook damping (0.12) prevents .ipynb plot bloat from dominating', () => {
