@@ -11,9 +11,12 @@ import {
   swissRuler
 } from './kit.mjs';
 
-const YAW_KEYFRAMES = [0, 0.14, 0.22, 0.14, 0, -0.14, -0.22, -0.14, 0];
+// Start at a bold 3/4 architectural perspective angle (-22 deg -> +22 deg -> -22 deg)
+// so even static t=0 frames read immediately as genuine 3D extruded geometry.
+const YAW_KEYFRAMES = [-0.38, -0.20, 0, 0.20, 0.38, 0.20, 0, -0.20, -0.38];
 const KEY_TIMES = '0;0.125;0.25;0.375;0.5;0.625;0.75;0.875;1';
 const ANIM_DUR = '14s';
+const PITCH = 0.52;
 const FAIL_RED = '#FF2A52';
 
 /**
@@ -50,139 +53,149 @@ export function project3d(pt, yaw = 0, pitch = 0.48, cx = 400, cy = 190) {
   };
 }
 
+function ptsStr(arr) {
+  return arr.map((p) => `${num(p.x)},${num(p.y)}`).join(' ');
+}
+
+function animPoly(framesPts, attrs) {
+  const vals = framesPts.map(ptsStr);
+  return (
+    `<polygon points="${vals[0]}" ${attrs}>` +
+    `<animate attributeName="points" values="${vals.join(';')}" keyTimes="${KEY_TIMES}" dur="${ANIM_DUR}" repeatCount="indefinite"/>` +
+    `</polygon>`
+  );
+}
+
 /**
- * Renders minimalist inner wireframe UI shapes for each screen kind inside a phone card
- * centered at (0, 0).
+ * Bilinearly interpolates a sub-quad inside a projected 3D screen quad (tl, tr, br, bl)
+ * so inner wireframe UI elements tilt authentically in 3D perspective.
  */
-function wireframeScreenContent(kind, w, h, accentColor) {
-  const pad = w * 0.14;
-  const x0 = -w / 2 + pad;
-  const y0 = -h / 2 + h * 0.20;
-  const iw = w - pad * 2;
-  const ih = h * 0.68;
+function bilerpQuad(quad, u0, v0, u1, v1) {
+  const sample = (u, v) => {
+    const topX = quad.tl.x + (quad.tr.x - quad.tl.x) * u;
+    const topY = quad.tl.y + (quad.tr.y - quad.tl.y) * u;
+    const botX = quad.bl.x + (quad.br.x - quad.bl.x) * u;
+    const botY = quad.bl.y + (quad.br.y - quad.bl.y) * u;
+    return {
+      x: topX + (botX - topX) * v,
+      y: topY + (botY - topY) * v
+    };
+  };
+  return [sample(u0, v0), sample(u1, v0), sample(u1, v1), sample(u0, v1)];
+}
+
+/**
+ * Returns 3D-projected inner wireframe UI quads (in UV space [0..1]x[0..1]) for each screen kind.
+ */
+function wireframeUvSpecs(kind, accentColor) {
   const soft = 'rgba(247,246,242,0.22)';
-  const mid = 'rgba(247,246,242,0.38)';
-  const faint = 'rgba(247,246,242,0.12)';
+  const mid = 'rgba(247,246,242,0.44)';
+  const faint = 'rgba(247,246,242,0.13)';
+
+  // Top notch bar common to all phone slabs
+  const common = [
+    { u0: 0.34, v0: 0.06, u1: 0.66, v1: 0.095, fill: mid }
+  ];
 
   switch (kind) {
-    case 'splash': {
-      const r = iw * 0.28;
-      const cy = y0 + ih * 0.38;
+    case 'splash':
       return [
-        `<circle cx="0" cy="${num(cy)}" r="${num(r)}" fill="none" stroke="${accentColor}" stroke-width="1.2"/>`,
-        `<circle cx="0" cy="${num(cy)}" r="${num(r * 0.42)}" fill="${accentColor}" opacity="0.72"/>`,
-        `<rect x="${num(-iw * 0.36)}" y="${num(y0 + ih * 0.72)}" width="${num(iw * 0.72)}" height="3.2" rx="1.5" fill="${mid}"/>`,
-        `<rect x="${num(-iw * 0.24)}" y="${num(y0 + ih * 0.84)}" width="${num(iw * 0.48)}" height="2.4" rx="1.2" fill="${soft}"/>`
-      ].join('');
-    }
-
-    case 'form': {
+        ...common,
+        { u0: 0.28, v0: 0.26, u1: 0.72, v1: 0.56, fill: accentColor, opacity: 0.35, stroke: accentColor },
+        { u0: 0.20, v0: 0.68, u1: 0.80, v1: 0.74, fill: mid },
+        { u0: 0.30, v0: 0.79, u1: 0.70, v1: 0.83, fill: soft }
+      ];
+    case 'form':
       return [
-        `<rect x="${num(x0)}" y="${num(y0 + 2)}" width="${num(iw * 0.56)}" height="3.4" rx="1.5" fill="${mid}"/>`,
-        `<rect x="${num(x0)}" y="${num(y0 + ih * 0.20)}" width="${num(iw)}" height="${num(ih * 0.18)}" rx="2" fill="${faint}" stroke="${soft}" stroke-width="0.75"/>`,
-        `<rect x="${num(x0)}" y="${num(y0 + ih * 0.45)}" width="${num(iw)}" height="${num(ih * 0.18)}" rx="2" fill="${faint}" stroke="${soft}" stroke-width="0.75"/>`,
-        `<rect x="${num(x0)}" y="${num(y0 + ih * 0.73)}" width="${num(iw)}" height="${num(ih * 0.20)}" rx="2" fill="${accentColor}" opacity="0.82"/>`
-      ].join('');
-    }
-
-    case 'cards': {
-      const cardH = ih * 0.38;
-      const thumb = cardH * 0.62;
+        ...common,
+        { u0: 0.14, v0: 0.22, u1: 0.86, v1: 0.35, fill: faint, stroke: soft },
+        { u0: 0.14, v0: 0.42, u1: 0.86, v1: 0.55, fill: faint, stroke: soft },
+        { u0: 0.14, v0: 0.66, u1: 0.86, v1: 0.82, fill: accentColor, opacity: 0.85 }
+      ];
+    case 'cards':
       return [
-        `<rect x="${num(x0)}" y="${num(y0)}" width="${num(iw)}" height="${num(cardH)}" rx="2" fill="${faint}" stroke="${soft}" stroke-width="0.7"/>`,
-        `<rect x="${num(x0 + 3)}" y="${num(y0 + 4)}" width="${num(thumb)}" height="${num(thumb)}" rx="1.5" fill="${accentColor}" opacity="0.48"/>`,
-        `<rect x="${num(x0 + thumb + 6)}" y="${num(y0 + 5)}" width="${num(iw - thumb - 10)}" height="2.8" rx="1" fill="${mid}"/>`,
-        `<rect x="${num(x0 + thumb + 6)}" y="${num(y0 + 11)}" width="${num((iw - thumb - 10) * 0.68)}" height="2.2" rx="1" fill="${soft}"/>`,
-
-        `<rect x="${num(x0)}" y="${num(y0 + cardH + 5)}" width="${num(iw)}" height="${num(cardH)}" rx="2" fill="${faint}" stroke="${soft}" stroke-width="0.7"/>`,
-        `<rect x="${num(x0 + 3)}" y="${num(y0 + cardH + 9)}" width="${num(thumb)}" height="${num(thumb)}" rx="1.5" fill="${soft}"/>`,
-        `<rect x="${num(x0 + thumb + 6)}" y="${num(y0 + cardH + 10)}" width="${num(iw - thumb - 10)}" height="2.8" rx="1" fill="${mid}"/>`,
-        `<rect x="${num(x0 + thumb + 6)}" y="${num(y0 + cardH + 16)}" width="${num((iw - thumb - 10) * 0.62)}" height="2.2" rx="1" fill="${soft}"/>`
-      ].join('');
-    }
-
-    case 'grid': {
-      const gap = 3.5;
-      const cellW = (iw - gap) / 2;
-      const topY = y0 + ih * 0.18;
-      const cellH = (ih * 0.78 - gap) / 2;
+        ...common,
+        { u0: 0.14, v0: 0.19, u1: 0.86, v1: 0.46, fill: faint, stroke: soft },
+        { u0: 0.18, v0: 0.24, u1: 0.40, v1: 0.41, fill: accentColor, opacity: 0.62 },
+        { u0: 0.14, v0: 0.54, u1: 0.86, v1: 0.81, fill: faint, stroke: soft }
+      ];
+    case 'grid':
       return [
-        `<rect x="${num(x0)}" y="${num(y0)}" width="${num(iw)}" height="${num(ih * 0.11)}" rx="1.5" fill="${faint}" stroke="${soft}" stroke-width="0.65"/>`,
-        `<rect x="${num(x0)}" y="${num(topY)}" width="${num(cellW)}" height="${num(cellH)}" rx="1.8" fill="${accentColor}" opacity="0.32" stroke="${accentColor}" stroke-opacity="0.55" stroke-width="0.65"/>`,
-        `<rect x="${num(x0 + cellW + gap)}" y="${num(topY)}" width="${num(cellW)}" height="${num(cellH)}" rx="1.8" fill="${faint}" stroke="${soft}" stroke-width="0.65"/>`,
-        `<rect x="${num(x0)}" y="${num(topY + cellH + gap)}" width="${num(cellW)}" height="${num(cellH)}" rx="1.8" fill="${faint}" stroke="${soft}" stroke-width="0.65"/>`,
-        `<rect x="${num(x0 + cellW + gap)}" y="${num(topY + cellH + gap)}" width="${num(cellW)}" height="${num(cellH)}" rx="1.8" fill="${faint}" stroke="${soft}" stroke-width="0.65"/>`
-      ].join('');
-    }
-
-    case 'detail': {
+        ...common,
+        { u0: 0.14, v0: 0.18, u1: 0.86, v1: 0.26, fill: faint, stroke: soft },
+        { u0: 0.14, v0: 0.32, u1: 0.47, v1: 0.55, fill: accentColor, opacity: 0.44, stroke: accentColor },
+        { u0: 0.53, v0: 0.32, u1: 0.86, v1: 0.55, fill: faint, stroke: soft },
+        { u0: 0.14, v0: 0.61, u1: 0.47, v1: 0.84, fill: faint, stroke: soft },
+        { u0: 0.53, v0: 0.61, u1: 0.86, v1: 0.84, fill: faint, stroke: soft }
+      ];
+    case 'detail':
       return [
-        `<rect x="${num(x0)}" y="${num(y0)}" width="${num(iw)}" height="${num(ih * 0.44)}" rx="2" fill="${accentColor}" opacity="0.24" stroke="${accentColor}" stroke-opacity="0.5" stroke-width="0.7"/>`,
-        `<rect x="${num(x0)}" y="${num(y0 + ih * 0.52)}" width="${num(iw * 0.74)}" height="3.2" rx="1.2" fill="${mid}"/>`,
-        `<rect x="${num(x0)}" y="${num(y0 + ih * 0.63)}" width="${num(iw)}" height="2.2" rx="1" fill="${soft}"/>`,
-        `<rect x="${num(x0)}" y="${num(y0 + ih * 0.72)}" width="${num(iw * 0.82)}" height="2.2" rx="1" fill="${soft}"/>`,
-        `<rect x="${num(x0)}" y="${num(y0 + ih * 0.83)}" width="${num(iw)}" height="${num(ih * 0.15)}" rx="2" fill="${accentColor}" opacity="0.78"/>`
-      ].join('');
-    }
-
+        ...common,
+        { u0: 0.14, v0: 0.18, u1: 0.86, v1: 0.50, fill: accentColor, opacity: 0.32, stroke: accentColor },
+        { u0: 0.14, v0: 0.57, u1: 0.72, v1: 0.63, fill: mid },
+        { u0: 0.14, v0: 0.71, u1: 0.86, v1: 0.84, fill: accentColor, opacity: 0.82 }
+      ];
     case 'summary':
-    default: {
+    default:
       return [
-        `<rect x="${num(x0)}" y="${num(y0 + 2)}" width="${num(iw * 0.62)}" height="2.8" rx="1" fill="${mid}"/>`,
-        `<rect x="${num(x0 + iw * 0.74)}" y="${num(y0 + 2)}" width="${num(iw * 0.26)}" height="2.8" rx="1" fill="${soft}"/>`,
-        `<rect x="${num(x0)}" y="${num(y0 + ih * 0.22)}" width="${num(iw * 0.54)}" height="2.8" rx="1" fill="${mid}"/>`,
-        `<rect x="${num(x0 + iw * 0.74)}" y="${num(y0 + ih * 0.22)}" width="${num(iw * 0.26)}" height="2.8" rx="1" fill="${soft}"/>`,
-        `<rect x="${num(x0)}" y="${num(y0 + ih * 0.42)}" width="${num(iw * 0.68)}" height="2.8" rx="1" fill="${soft}"/>`,
-        `<line x1="${num(x0)}" y1="${num(y0 + ih * 0.58)}" x2="${num(x0 + iw)}" y2="${num(y0 + ih * 0.58)}" stroke="${soft}" stroke-width="0.75"/>`,
-        `<rect x="${num(x0)}" y="${num(y0 + ih * 0.65)}" width="${num(iw * 0.40)}" height="3" rx="1" fill="${mid}"/>`,
-        `<rect x="${num(x0 + iw * 0.62)}" y="${num(y0 + ih * 0.65)}" width="${num(iw * 0.38)}" height="3" rx="1" fill="${accentColor}"/>`,
-        `<rect x="${num(x0)}" y="${num(y0 + ih * 0.80)}" width="${num(iw)}" height="${num(ih * 0.18)}" rx="2" fill="${accentColor}" opacity="0.85"/>`
-      ].join('');
-    }
+        ...common,
+        { u0: 0.14, v0: 0.20, u1: 0.86, v1: 0.27, fill: mid },
+        { u0: 0.14, v0: 0.34, u1: 0.86, v1: 0.41, fill: soft },
+        { u0: 0.14, v0: 0.48, u1: 0.86, v1: 0.55, fill: soft },
+        { u0: 0.14, v0: 0.68, u1: 0.86, v1: 0.84, fill: accentColor, opacity: 0.86 }
+      ];
   }
 }
 
 /**
- * Renders the animated 3D perspective floor grid with synchronized SMIL yaw oscillation.
+ * Renders the animated 3D perspective floor grid with strong foreshortening and subtle horizon edge.
  */
-function renderFloorGrid(worldScaleX, worldScaleZ, cx, cy, floorY) {
-  const xMin = -255 * worldScaleX;
-  const xMax = 255 * worldScaleX;
-  const zMin = -92 * worldScaleZ;
-  const zMax = 92 * worldScaleZ;
-
+function renderFloorGrid(xSpan, zSpan, cx, cy, floorY) {
   const lines = [];
-  const xSteps = 6;
-  const zSteps = 4;
+  const xSteps = 8;
+  const zSteps = 5;
 
   for (let i = 0; i <= xSteps; i++) {
-    const x = xMin + ((xMax - xMin) * i) / xSteps;
-    lines.push([[x, floorY, zMin], [x, floorY, zMax]]);
+    const x = -xSpan + ((xSpan * 2) * i) / xSteps;
+    lines.push({ a: [x, floorY, -zSpan], b: [x, floorY, zSpan], major: i === 0 || i === xSteps });
   }
   for (let j = 0; j <= zSteps; j++) {
-    const z = zMin + ((zMax - zMin) * j) / zSteps;
-    lines.push([[xMin, floorY, z], [xMax, floorY, z]]);
+    const z = -zSpan + ((zSpan * 2) * j) / zSteps;
+    lines.push({ a: [-xSpan, floorY, z], b: [xSpan, floorY, z], major: j === 0 || j === zSteps });
   }
 
-  const paths = lines.map(([a, b]) => {
+  // Subtle floor plane quad tint
+  const planeFrames = YAW_KEYFRAMES.map((yaw) => [
+    project3d([-xSpan, floorY, -zSpan], yaw, PITCH, cx, cy),
+    project3d([xSpan, floorY, -zSpan], yaw, PITCH, cx, cy),
+    project3d([xSpan, floorY, zSpan], yaw, PITCH, cx, cy),
+    project3d([-xSpan, floorY, zSpan], yaw, PITCH, cx, cy)
+  ]);
+
+  const gridPaths = lines.map(({ a, b, major }) => {
     const dValues = YAW_KEYFRAMES.map((yaw) => {
-      const p1 = project3d(a, yaw, 0.48, cx, cy);
-      const p2 = project3d(b, yaw, 0.48, cx, cy);
+      const p1 = project3d(a, yaw, PITCH, cx, cy);
+      const p2 = project3d(b, yaw, PITCH, cx, cy);
       return `M${num(p1.x)},${num(p1.y)} L${num(p2.x)},${num(p2.y)}`;
     });
     return (
-      `<path d="${dValues[0]}" fill="none" stroke="rgba(247,246,242,0.12)" stroke-width="0.75">` +
+      `<path d="${dValues[0]}" fill="none" stroke="${major ? 'rgba(90,185,252,0.34)' : 'rgba(247,246,242,0.16)'}" stroke-width="${major ? '1' : '0.75'}">` +
       `<animate attributeName="d" values="${dValues.join(';')}" keyTimes="${KEY_TIMES}" dur="${ANIM_DUR}" repeatCount="indefinite"/>` +
       `</path>`
     );
   });
 
-  return `<g aria-hidden="true">${paths.join('')}</g>`;
+  return (
+    `<g aria-hidden="true">` +
+    animPoly(planeFrames, 'fill="rgba(7,11,28,0.44)"') +
+    gridPaths.join('') +
+    `</g>`
+  );
 }
 
 /**
- * Renders an anonymized 3D App Flow Map SVG card matching the porto-new
- * Electric Cobalt + Warm Dusk Sand 8x8 Bayer dither design system.
+ * Renders an anonymized, true 3D extruded perspective App Flow Map SVG card
+ * matching the porto-new Electric Cobalt + Warm Dusk Sand 8x8 Bayer dither design system.
  *
  * @param {'dark' | 'light'} theme
  * @param {boolean} mobile
@@ -192,7 +205,7 @@ function renderFloorGrid(worldScaleX, worldScaleZ, cx, cy, floorY) {
 export function renderMap3d(theme, mobile, graphData = {}) {
   const ink = palette(theme);
   const { W, pad } = frame(mobile);
-  const H = mobile ? 320 : 340;
+  const H = mobile ? 336 : 364;
   const r = {
     x: 2,
     y: 2,
@@ -211,62 +224,100 @@ export function renderMap3d(theme, mobile, graphData = {}) {
     nodes.some((n) => n?.status === 'failed') ||
     flows.some((f) => f?.status === 'failed');
 
-  // Full-bleed 8x8 Bayer dither plate in activity mood
   const bg = fbmBayerPlate(
     'activity',
     mobile ? 140 : 250,
-    mobile ? 112 : 106,
+    mobile ? 116 : 112,
     { seed: theme === 'light' ? 4.85 : 4.5 }
   );
   const pl = ditherPlate(ink, r, bg, { id: 'map3d-pl', radius: 2 });
 
   const topBar = [
     `<text x="${num(innerX)}" y="${num(r.y + 21)}" font-family="${FONT_MONO}" font-size="${mobile ? 9.5 : 10.5}" letter-spacing="0.14em" fill="#F7F6F2" filter="url(#tshadow)">03 / E2E FLOW MAP</text>`,
-    `<text x="${num(r.x + r.w - pad)}" y="${num(r.y + 21)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${mobile ? 9 : 10.5}" letter-spacing="0.08em" fill="rgba(247,246,242,0.85)" filter="url(#tshadow)">FLUTTER + MAESTRO</text>`,
-    swissRuler(ink, innerX, r.y + 58, innerW, {
+    `<text x="${num(r.x + r.w - pad)}" y="${num(r.y + 21)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${mobile ? 9 : 10.5}" letter-spacing="0.08em" fill="rgba(247,246,242,0.85)" filter="url(#tshadow)">3D ISOMETRIC · MAESTRO</text>`,
+    swissRuler(ink, innerX, r.y + 56, innerW, {
       progress: 0.50,
-      readout: '03 / 06 · E2E FLOW MAP',
+      readout: '03 / 06 · 3D E2E FLOW MAP',
       ticks: mobile ? 32 : 56
     })
   ].join('');
 
-  // 3D Stage geometry — calibrated X/Z spread so zero phone cards overlap at any yaw angle
   const stageClipId = 'map3d-stage-clip';
   const stageRect = {
     x: innerX,
-    y: r.y + 76,
+    y: r.y + 72,
     w: innerW,
-    h: r.h - 106
+    h: r.h - 102
   };
   const cx = r.x + r.w / 2;
-  const cy = mobile ? r.y + 186 : r.y + 194;
-  const worldScaleX = mobile ? 0.67 : 1.24;
-  const worldScaleZ = mobile ? 0.45 : 0.72;
-  const floorY = mobile ? 44 : 56;
-  const cardW = mobile ? 40 : 56;
-  const cardH = mobile ? 62 : 84;
+  const cy = mobile ? r.y + 198 : r.y + 206;
+  const worldScaleX = mobile ? 0.64 : 1.26;
+  const worldScaleZ = mobile ? 0.78 : 1.08;
+  const floorY = mobile ? 52 : 64;
+  const slabW = mobile ? 34 : 50;
+  const slabH = mobile ? 54 : 76;
+  const slabThick = mobile ? 9 : 13;
+  const floatY = mobile ? -8 : -10;
 
-  // Map nodes by id and precompute 3D projections across all yaw keyframes
+  // Floor grid spans
+  const floorMarkup = renderFloorGrid(
+    mobile ? 185 : 340,
+    mobile ? 88 : 135,
+    cx,
+    cy,
+    floorY
+  );
+
+  // Precompute true 3D projected slab corners, extrusion walls, floor shadows & anchor pins
   const nodeMap = new Map();
   const projectedNodes = nodes.map((node) => {
-    const pt = [
-      (Number(node.x) || 0) * worldScaleX,
-      (Number(node.y) || 0) * worldScaleZ,
-      (Number(node.z) || 0) * worldScaleZ
-    ];
-    const frames = YAW_KEYFRAMES.map((yaw) => project3d(pt, yaw, 0.50, cx, cy));
-    const entry = { node, pt, frames, centerDepth: frames[0].depth };
+    const wx = (Number(node.x) || 0) * worldScaleX;
+    const wy = (Number(node.y) || 0) + floatY;
+    const wz = (Number(node.z) || 0) * worldScaleZ;
+    const hw = slabW / 2;
+    const hh = slabH / 2;
+
+    const frames = YAW_KEYFRAMES.map((yaw) => {
+      // Front face of 3D floating phone slab
+      const tl = project3d([wx - hw, wy - hh, wz], yaw, PITCH, cx, cy);
+      const tr = project3d([wx + hw, wy - hh, wz], yaw, PITCH, cx, cy);
+      const br = project3d([wx + hw, wy + hh, wz], yaw, PITCH, cx, cy);
+      const bl = project3d([wx - hw, wy + hh, wz], yaw, PITCH, cx, cy);
+      // Extruded back face (-slabThick along Z)
+      const btl = project3d([wx - hw, wy - hh, wz - slabThick], yaw, PITCH, cx, cy);
+      const btr = project3d([wx + hw, wy - hh, wz - slabThick], yaw, PITCH, cx, cy);
+      const bbr = project3d([wx + hw, wy + hh, wz - slabThick], yaw, PITCH, cx, cy);
+      const bbl = project3d([wx - hw, wy + hh, wz - slabThick], yaw, PITCH, cx, cy);
+      // Center + floor pin + floor shadow quad
+      const center = project3d([wx, wy, wz], yaw, PITCH, cx, cy);
+      const botMid = project3d([wx, wy + hh, wz], yaw, PITCH, cx, cy);
+      const floorPin = project3d([wx, floorY, wz], yaw, PITCH, cx, cy);
+      const shW = hw * 0.92;
+      const shD = slabThick * 1.45;
+      const shadowQuad = [
+        project3d([wx - shW, floorY, wz - shD], yaw, PITCH, cx, cy),
+        project3d([wx + shW, floorY, wz - shD], yaw, PITCH, cx, cy),
+        project3d([wx + shW, floorY, wz + shD * 0.5], yaw, PITCH, cx, cy),
+        project3d([wx - shW, floorY, wz + shD * 0.5], yaw, PITCH, cx, cy)
+      ];
+      const labelPos = project3d([wx, floorY + 12, wz + 14], yaw, PITCH, cx, cy);
+
+      return {
+        tl, tr, br, bl,
+        btl, btr, bbr, bbl,
+        center, botMid, floorPin, shadowQuad, labelPos
+      };
+    });
+
+    const entry = { node, wx, wy, wz, frames, sortDepth: frames[0].center.depth };
     nodeMap.set(node.id, entry);
     return entry;
   });
 
-  // Back-to-front depth sort at yaw=0
-  projectedNodes.sort((a, b) => b.centerDepth - a.centerDepth);
+  // Back-to-front painter sort at t=0 (initial 3/4 view)
+  projectedNodes.sort((a, b) => b.sortDepth - a.sortDepth);
 
-  // Subtle 3D perspective floor grid
-  const floorMarkup = renderFloorGrid(worldScaleX, worldScaleZ, cx, cy, floorY);
-
-  // Animated perspective edges + traveling signal dots
+  // 3D elevated parabolic flow arcs + projected floor shadow arcs + traveling signal dots
   const edgeParts = [];
   for (let ei = 0; ei < edges.length; ei++) {
     const edge = edges[ei];
@@ -282,87 +333,138 @@ export function renderMap3d(theme, mobile, graphData = {}) {
         ? '#5AB9FC'
         : '#E8B49A';
 
-    const dValues = [];
+    const dArcValues = [];
+    const dFloorValues = [];
     const dotXs = [];
     const dotYs = [];
     const kCount = YAW_KEYFRAMES.length;
 
-    for (let k = 0; k < kCount; k++) {
-      const p1 = fromEntry.frames[k];
-      const p2 = toEntry.frames[k];
-      const mx = (p1.x + p2.x) / 2;
-      const my = (p1.y + p2.y) / 2 - 14 * ((p1.s + p2.s) / 2);
-      dValues.push(`M${num(p1.x)},${num(p1.y)} Q${num(mx)},${num(my)} ${num(p2.x)},${num(p2.y)}`);
+    const midWx = (fromEntry.wx + toEntry.wx) / 2;
+    const midWz = (fromEntry.wz + toEntry.wz) / 2;
+    const apexWy = floatY - (mobile ? 26 : 36);
 
-      // Traveling signal dot smoothly progresses along the quadratic Bezier curve
+    for (let k = 0; k < kCount; k++) {
+      const yaw = YAW_KEYFRAMES[k];
+      const p1 = fromEntry.frames[k].center;
+      const p2 = toEntry.frames[k].center;
+      const pApex = project3d([midWx, apexWy, midWz], yaw, PITCH, cx, cy);
+      dArcValues.push(`M${num(p1.x)},${num(p1.y)} Q${num(pApex.x)},${num(pApex.y)} ${num(p2.x)},${num(p2.y)}`);
+
+      const f1 = fromEntry.frames[k].floorPin;
+      const f2 = toEntry.frames[k].floorPin;
+      dFloorValues.push(`M${num(f1.x)},${num(f1.y)} L${num(f2.x)},${num(f2.y)}`);
+
       const tRaw = ((k / (kCount - 1)) + ei * 0.17) % 1;
       const omt = 1 - tRaw;
-      const bx = omt * omt * p1.x + 2 * omt * tRaw * mx + tRaw * tRaw * p2.x;
-      const by = omt * omt * p1.y + 2 * omt * tRaw * my + tRaw * tRaw * p2.y;
+      const bx = omt * omt * p1.x + 2 * omt * tRaw * pApex.x + tRaw * tRaw * p2.x;
+      const by = omt * omt * p1.y + 2 * omt * tRaw * pApex.y + tRaw * tRaw * p2.y;
       dotXs.push(num(bx));
       dotYs.push(num(by));
     }
 
+    // Subtle floor route trace
     edgeParts.push(
-      `<path d="${dValues[0]}" fill="none" stroke="${edgeStroke}" stroke-width="1.35" stroke-opacity="0.72" stroke-dasharray="3.5 2.5">` +
-      `<animate attributeName="d" values="${dValues.join(';')}" keyTimes="${KEY_TIMES}" dur="${ANIM_DUR}" repeatCount="indefinite"/>` +
+      `<path d="${dFloorValues[0]}" fill="none" stroke="${edgeStroke}" stroke-width="1" stroke-opacity="0.26" stroke-dasharray="2 3">` +
+      `<animate attributeName="d" values="${dFloorValues.join(';')}" keyTimes="${KEY_TIMES}" dur="${ANIM_DUR}" repeatCount="indefinite"/>` +
       `</path>`
     );
 
-    const dotColor = edgeFailed ? FAIL_RED : '#E8B49A';
+    // Elevated 3D parabolic flow arc
     edgeParts.push(
-      `<circle cx="${dotXs[0]}" cy="${dotYs[0]}" r="2.6" fill="${dotColor}" opacity="0.92">` +
+      `<path d="${dArcValues[0]}" fill="none" stroke="${edgeStroke}" stroke-width="1.45" stroke-opacity="0.82" stroke-dasharray="4 2.5">` +
+      `<animate attributeName="d" values="${dArcValues.join(';')}" keyTimes="${KEY_TIMES}" dur="${ANIM_DUR}" repeatCount="indefinite"/>` +
+      `</path>`
+    );
+
+    const dotColor = edgeFailed ? FAIL_RED : '#FFE5CE';
+    edgeParts.push(
+      `<circle cx="${dotXs[0]}" cy="${dotYs[0]}" r="2.8" fill="${dotColor}" opacity="0.95">` +
       `<animate attributeName="cx" values="${dotXs.join(';')}" keyTimes="${KEY_TIMES}" dur="${ANIM_DUR}" repeatCount="indefinite"/>` +
       `<animate attributeName="cy" values="${dotYs.join(';')}" keyTimes="${KEY_TIMES}" dur="${ANIM_DUR}" repeatCount="indefinite"/>` +
       `</circle>`
     );
   }
 
-  // Animated minimalist mobile phone wireframe cards
+  // Render true 3D extruded phone slabs (back-to-front) and keep captions in a top overlay
+  const labelParts = [];
   const cardParts = projectedNodes.map(({ node, frames }) => {
     const isFailed = node.status === 'failed';
     const frameStroke = isFailed ? FAIL_RED : '#5AB9FC';
+    const wallFill = isFailed ? '#8C1630' : '#1332D6';
+    const topWallFill = isFailed ? '#B82040' : '#2E5BFF';
     const accentColor = isFailed ? FAIL_RED : '#5AB9FC';
-    const translateVals = frames.map((f) => `${num(f.x)} ${num(f.y)}`).join(';');
-    const scaleVals = frames.map((f) => `${num(f.s)}`).join(';');
+
     const code = esc(node.code || '');
     const label = esc(String(node.label || node.id || '').toUpperCase());
     const caption = code ? `${code} ${label}` : label;
 
-    const halfW = cardW / 2;
-    const halfH = cardH / 2;
-    const notchW = cardW * 0.34;
-    const dotR = mobile ? 2.1 : 2.5;
+    // Floor shadow polygon
+    const shadowPoly = animPoly(
+      frames.map((f) => f.shadowQuad),
+      'fill="#02040C" opacity="0.58"'
+    );
 
-    return [
-      `<g transform="translate(${num(frames[0].x)} ${num(frames[0].y)})">`,
-      `<animateTransform attributeName="transform" type="translate" values="${translateVals}" keyTimes="${KEY_TIMES}" dur="${ANIM_DUR}" repeatCount="indefinite"/>`,
-      `<g transform="scale(${num(frames[0].s)})">`,
-      `<animateTransform attributeName="transform" type="scale" values="${scaleVals}" keyTimes="${KEY_TIMES}" dur="${ANIM_DUR}" repeatCount="indefinite"/>`,
-      // Ground drop shadow
-      `<rect x="${num(-halfW + 2)}" y="${num(-halfH + 3)}" width="${num(cardW)}" height="${num(cardH)}" rx="6" fill="#02040C" opacity="0.52"/>`,
-      // Phone obsidian body
-      `<rect x="${num(-halfW)}" y="${num(-halfH)}" width="${num(cardW)}" height="${num(cardH)}" rx="6" fill="#070B1C" stroke="${frameStroke}" stroke-width="1.25"/>`,
-      // Subtle inner bezel hairline
-      `<rect x="${num(-halfW + 2.2)}" y="${num(-halfH + 2.2)}" width="${num(cardW - 4.4)}" height="${num(cardH - 4.4)}" rx="4.2" fill="none" stroke="rgba(247,246,242,0.14)" stroke-width="0.6"/>`,
-      // Crisp top notch bar
-      `<rect x="${num(-notchW / 2)}" y="${num(-halfH + 4.5)}" width="${num(notchW)}" height="2.6" rx="1.3" fill="rgba(247,246,242,0.42)"/>`,
-      // Top-right status dot
-      `<circle cx="${num(halfW - 6.5)}" cy="${num(-halfH + 6.5)}" r="${num(dotR)}" fill="${accentColor}"${isFailed ? ' class="anim-pulse"' : ''}/>`,
-      // Distinct minimalist wireframe UI content per kind
-      wireframeScreenContent(node.kind, cardW, cardH, accentColor),
-      // Home indicator pill
-      `<rect x="${num(-cardW * 0.18)}" y="${num(halfH - 5.5)}" width="${num(cardW * 0.36)}" height="1.8" rx="0.9" fill="rgba(247,246,242,0.34)"/>`,
-      // Crisp mono label below card
-      `<text x="0" y="${num(halfH + (mobile ? 11 : 13))}" text-anchor="middle" font-family="${FONT_MONO}" font-size="${mobile ? 7.0 : 8.5}" font-weight="500" letter-spacing="${mobile ? '0.05em' : '0.08em'}" fill="#F7F6F2" filter="url(#tshadow)">${caption}</text>`,
-      `</g>`,
+    // Vertical 3D depth tether from floor grid up to floating phone slab
+    const pinD = frames.map((f) => `M${num(f.floorPin.x)},${num(f.floorPin.y)} L${num(f.botMid.x)},${num(f.botMid.y)}`);
+    const pinLine =
+      `<path d="${pinD[0]}" fill="none" stroke="${frameStroke}" stroke-width="1" stroke-opacity="0.62" stroke-dasharray="2 2">` +
+      `<animate attributeName="d" values="${pinD.join(';')}" keyTimes="${KEY_TIMES}" dur="${ANIM_DUR}" repeatCount="indefinite"/>` +
+      `</path>`;
+
+    const baseDot =
+      `<circle cx="${num(frames[0].floorPin.x)}" cy="${num(frames[0].floorPin.y)}" r="2.6" fill="${frameStroke}" opacity="0.88">` +
+      `<animate attributeName="cx" values="${frames.map((f) => num(f.floorPin.x)).join(';')}" keyTimes="${KEY_TIMES}" dur="${ANIM_DUR}" repeatCount="indefinite"/>` +
+      `<animate attributeName="cy" values="${frames.map((f) => num(f.floorPin.y)).join(';')}" keyTimes="${KEY_TIMES}" dur="${ANIM_DUR}" repeatCount="indefinite"/>` +
+      `</circle>`;
+
+    // 3D Extruded walls: top bevel, left bevel, right bevel (always project cleanly across -22..+22 deg yaw)
+    const topWall = animPoly(
+      frames.map((f) => [f.btl, f.btr, f.tr, f.tl]),
+      `fill="${topWallFill}" stroke="${frameStroke}" stroke-width="0.65" opacity="0.92"`
+    );
+    const leftWall = animPoly(
+      frames.map((f) => [f.btl, f.tl, f.bl, f.bbl]),
+      `fill="${wallFill}" stroke="${frameStroke}" stroke-width="0.65" opacity="0.90"`
+    );
+    const rightWall = animPoly(
+      frames.map((f) => [f.tr, f.btr, f.bbr, f.br]),
+      `fill="${wallFill}" stroke="${frameStroke}" stroke-width="0.65" opacity="0.90"`
+    );
+
+    // Front 3D perspective screen quad
+    const frontQuad = animPoly(
+      frames.map((f) => [f.tl, f.tr, f.br, f.bl]),
+      `fill="#070B1C" stroke="${frameStroke}" stroke-width="1.3"`
+    );
+
+    // Bilinear-projected 3D wireframe UI shapes inside the screen quad
+    const uvSpecs = wireframeUvSpecs(node.kind, accentColor);
+    const uiPolys = uvSpecs.map((spec) => {
+      const qFrames = frames.map((f) => bilerpQuad(f, spec.u0, spec.v0, spec.u1, spec.v1));
+      const attrs = [
+        `fill="${spec.fill}"`,
+        spec.opacity != null ? `opacity="${spec.opacity}"` : '',
+        spec.stroke ? `stroke="${spec.stroke}" stroke-width="0.65"` : ''
+      ].filter(Boolean).join(' ');
+      return animPoly(qFrames, attrs);
+    }).join('');
+
+    // Animated label anchored on the 3D floor plane below the depth pin
+    const labelTranslateVals = frames.map((f) => `${num(f.labelPos.x)} ${num(f.labelPos.y)}`).join(';');
+    const labelMarkup = [
+      `<g transform="translate(${num(frames[0].labelPos.x)} ${num(frames[0].labelPos.y)})">`,
+      `<animateTransform attributeName="transform" type="translate" values="${labelTranslateVals}" keyTimes="${KEY_TIMES}" dur="${ANIM_DUR}" repeatCount="indefinite"/>`,
+      `<text x="0" y="0" text-anchor="middle" font-family="${FONT_MONO}" font-size="${mobile ? 7.2 : 8.8}" font-weight="600" letter-spacing="${mobile ? '0.05em' : '0.08em'}" fill="#F7F6F2" filter="url(#tshadow)">${caption}</text>`,
       `</g>`
     ].join('');
+
+    labelParts.push(labelMarkup);
+    return shadowPoly + pinLine + baseDot + leftWall + rightWall + topWall + frontQuad + uiPolys;
   });
 
   // Bottom quiet legend & status strip
   const footerY = r.y + r.h - 14;
-  const leftSummary = `${nodes.length} WIREFRAME SCREENS · ${flows.length} FLOWS`;
+  const leftSummary = `${nodes.length} 3D WIREFRAME SCREENS · ${flows.length} FLOWS`;
   const rightStatus = hasFailure
     ? 'FAILURE DETECTED'
     : baseline
@@ -388,6 +490,7 @@ export function renderMap3d(theme, mobile, graphData = {}) {
     floorMarkup,
     edgeParts.join(''),
     cardParts.join(''),
+    labelParts.join(''),
     `</g>`,
     bottomStrip
   ].join('');
