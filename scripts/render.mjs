@@ -754,24 +754,35 @@ function renderHeatmap(theme, mobile) {
     `<rect x="${num(stageX)}" y="${num(stageY)}" width="${num(stageW)}" height="${num(stageH)}" rx="2" fill="none" stroke="rgba(247,246,242,0.24)" stroke-width="1"/>`
   ].join('');
 
-  // Bottom thermal legend + peak day
+  // Bottom continuous Cinema LUT / Thermal Color-Grading Ramp Bar + peak day
   const peak = hm.peakDay || ACTIVITY.peakDay;
   const peakLabel = peak ? `PEAK: ${peak.count} ON ${peak.date}` : `SNAPSHOT ${isoDateOnly(ACTIVITY.fetched)}`;
-  const legendDots = [
-    { col: '#AEB3BD', lbl: '0' },
-    { col: '#2E7EF4', lbl: 'LOW' },
-    { col: '#FFE25C', lbl: 'MID' },
-    { col: '#FF2A52', lbl: 'PEAK' }
+  const lutGradDef = [
+    `<linearGradient id="hm-lut-grad" x1="0%" y1="0%" x2="100%" y2="0%">`,
+    `<stop offset="0%" stop-color="#4A5266"/>`,
+    `<stop offset="14%" stop-color="#1A4AC8"/>`,
+    `<stop offset="32%" stop-color="#2E7EF4"/>`,
+    `<stop offset="50%" stop-color="#68D0FF"/>`,
+    `<stop offset="64%" stop-color="#D4F2CE"/>`,
+    `<stop offset="77%" stop-color="#FFE25C"/>`,
+    `<stop offset="90%" stop-color="#FF8634"/>`,
+    `<stop offset="100%" stop-color="#FF2A52"/>`,
+    `</linearGradient>`
+  ].join('');
+  const barX = stageX + 12;
+  const barY = legendY - 7.5;
+  const barW = mobile ? 108 : 168;
+  const barH = 8;
+  const lutTicks = [0.25, 0.5, 0.75].map((f) => {
+    const tx = barX + barW * f;
+    return `<line x1="${num(tx)}" y1="${num(barY)}" x2="${num(tx)}" y2="${num(barY + barH)}" stroke="rgba(7,11,28,0.48)" stroke-width="0.8"/>`;
+  }).join('');
+  const legendParts = [
+    `<text x="${num(stageX)}" y="${num(legendY)}" font-family="${FONT_MONO}" font-size="8" letter-spacing="0.08em" fill="rgba(247,246,242,0.82)" filter="url(#tshadow)">0</text>`,
+    `<rect x="${num(barX)}" y="${num(barY)}" width="${num(barW)}" height="${num(barH)}" rx="2" fill="url(#hm-lut-grad)" stroke="rgba(247,246,242,0.36)" stroke-width="0.75"/>`,
+    lutTicks,
+    `<text x="${num(barX + barW + 6)}" y="${num(legendY)}" font-family="${FONT_MONO}" font-size="8" letter-spacing="0.08em" fill="#FFE5CE" filter="url(#tshadow)">PEAK</text>`
   ];
-  let lx = stageX;
-  const legendParts = [];
-  for (const ld of legendDots) {
-    legendParts.push(
-      `<circle cx="${num(lx + 4)}" cy="${num(legendY - 3)}" r="3.8" fill="${ld.col}"/>`,
-      `<text x="${num(lx + 11)}" y="${num(legendY)}" font-family="${FONT_MONO}" font-size="8.5" letter-spacing="0.08em" fill="rgba(247,246,242,0.82)" filter="url(#tshadow)">${ld.lbl}</text>`
-    );
-    lx += ld.lbl.length * 5.8 + 22;
-  }
   const peakText = `<text x="${num(stageX + stageW)}" y="${num(legendY)}" text-anchor="end" font-family="${FONT_MONO}" font-size="8.5" letter-spacing="0.08em" fill="#FFE5CE" filter="url(#tshadow)">${esc(peakLabel)}</text>`;
 
   return svgDoc({
@@ -779,7 +790,7 @@ function renderHeatmap(theme, mobile) {
     h: H,
     label: `05 / Thermal Activity Heatmap: ${fmtInt(ACTIVITY.total)} contributions, ${ACTIVITY.activeDays} active days, ${ACTIVITY.bestStreak}-day best streak`,
     fonts: ['mono'],
-    defs: pl.defs + sc.defs,
+    defs: pl.defs + sc.defs + lutGradDef,
     body: pl.markup + topBar + headParts.join('') + monthTexts + dayTexts + stage + legendParts.join('') + peakText
   });
 }
@@ -891,7 +902,7 @@ function renderFooter(theme, mobile) {
       `<text x="${num(innerX)}" y="${num(metaY)}" font-family="${FONT_MONO}" font-size="8.5" letter-spacing="0.12em" fill="rgba(247,246,242,0.62)">ROLE</text>`,
       `<text x="${num(innerX)}" y="${num(metaY + 16)}" font-family="${FONT_SANS}" font-size="11.5" fill="#F7F6F2">FDE · AI · Fullstack</text>`,
       `<text x="${num(c2)}" y="${num(metaY)}" font-family="${FONT_MONO}" font-size="8.5" letter-spacing="0.12em" fill="rgba(247,246,242,0.62)">STUDY</text>`,
-      `<text x="${num(c2)}" y="${num(metaY + 16)}" font-family="${FONT_SANS}" font-size="11.5" fill="#F7F6F2">B.Sc. Informatics · UNPAM</text>`,
+      `<text x="${num(c2)}" y="${num(metaY + 16)}" font-family="${FONT_SANS}" font-size="11" fill="#F7F6F2">Informatics Student · UNPAM</text>`,
       `<text x="${num(innerX)}" y="${num(metaY + 46)}" font-family="${FONT_MONO}" font-size="8.5" letter-spacing="0.12em" fill="rgba(247,246,242,0.62)">GITHUB</text>`,
       `<text x="${num(innerX)}" y="${num(metaY + 62)}" font-family="${FONT_MONO}" font-size="11" fill="#F7F6F2">roxymayford ↗</text>`,
       `<text x="${num(c2)}" y="${num(metaY + 46)}" font-family="${FONT_MONO}" font-size="8.5" letter-spacing="0.12em" fill="rgba(247,246,242,0.62)">INSTAGRAM</text>`,
@@ -901,7 +912,7 @@ function renderFooter(theme, mobile) {
     const colW = innerW / 4;
     const cols = [
       { k: 'ROLE', v: 'FDE · AI · Fullstack', mono: false },
-      { k: 'STUDY', v: 'B.Sc. Informatics · UNPAM', mono: false },
+      { k: 'STUDY', v: 'Informatics Student · UNPAM', mono: false, size: 12 },
       { k: 'GITHUB', v: 'roxymayford ↗', mono: true },
       { k: 'INSTAGRAM', v: '@raihanmeilanoo ↗', mono: true }
     ];
@@ -909,7 +920,7 @@ function renderFooter(theme, mobile) {
       const cx0 = innerX + idx * colW;
       return [
         `<text x="${num(cx0)}" y="${num(metaY)}" font-family="${FONT_MONO}" font-size="9" letter-spacing="0.12em" fill="rgba(247,246,242,0.62)">${c.k}</text>`,
-        `<text x="${num(cx0)}" y="${num(metaY + 18)}" font-family="${c.mono ? FONT_MONO : FONT_SANS}" font-size="12.5" fill="#F7F6F2">${esc(c.v)}</text>`
+        `<text x="${num(cx0)}" y="${num(metaY + 18)}" font-family="${c.mono ? FONT_MONO : FONT_SANS}" font-size="${c.size || 12.5}" fill="#F7F6F2">${esc(c.v)}</text>`
       ].join('');
     }).join('');
   }

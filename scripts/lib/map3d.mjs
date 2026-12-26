@@ -11,12 +11,15 @@ import {
   swissRuler
 } from './kit.mjs';
 
-// Start at a bold 3/4 architectural perspective angle (-22 deg -> +22 deg -> -22 deg)
-// so even static t=0 frames read immediately as genuine 3D extruded geometry.
-const YAW_KEYFRAMES = [-0.38, -0.20, 0, 0.20, 0.38, 0.20, 0, -0.20, -0.38];
-const KEY_TIMES = '0;0.125;0.25;0.375;0.5;0.625;0.75;0.875;1';
-const ANIM_DUR = '14s';
-const PITCH = 0.52;
+// 17 smooth cosine-eased orbital keyframes (-21 deg -> +21 deg -> -21 deg)
+// so static t=0 frames read immediately as genuine 3D extruded geometry and loop seamlessly.
+const YAW_KEYFRAMES = Array.from(
+  { length: 17 },
+  (_, k) => -0.36 * Math.cos((2 * Math.PI * k) / 16)
+);
+const KEY_TIMES = Array.from({ length: 17 }, (_, i) => (i / 16).toFixed(4)).join(';');
+const ANIM_DUR = '16s';
+const PITCH = 0.50;
 const FAIL_RED = '#FF2A52';
 
 /**
@@ -67,21 +70,30 @@ function animPoly(framesPts, attrs) {
 }
 
 /**
+ * Bilinearly samples a point (u, v) in [0..1]x[0..1] inside a projected 3D screen quad (tl, tr, br, bl).
+ */
+function bilerpSample(quad, u, v) {
+  const topX = quad.tl.x + (quad.tr.x - quad.tl.x) * u;
+  const topY = quad.tl.y + (quad.tr.y - quad.tl.y) * u;
+  const botX = quad.bl.x + (quad.br.x - quad.bl.x) * u;
+  const botY = quad.bl.y + (quad.br.y - quad.bl.y) * u;
+  return {
+    x: topX + (botX - topX) * v,
+    y: topY + (botY - topY) * v
+  };
+}
+
+/**
  * Bilinearly interpolates a sub-quad inside a projected 3D screen quad (tl, tr, br, bl)
  * so inner wireframe UI elements tilt authentically in 3D perspective.
  */
 function bilerpQuad(quad, u0, v0, u1, v1) {
-  const sample = (u, v) => {
-    const topX = quad.tl.x + (quad.tr.x - quad.tl.x) * u;
-    const topY = quad.tl.y + (quad.tr.y - quad.tl.y) * u;
-    const botX = quad.bl.x + (quad.br.x - quad.bl.x) * u;
-    const botY = quad.bl.y + (quad.br.y - quad.bl.y) * u;
-    return {
-      x: topX + (botX - topX) * v,
-      y: topY + (botY - topY) * v
-    };
-  };
-  return [sample(u0, v0), sample(u1, v0), sample(u1, v1), sample(u0, v1)];
+  return [
+    bilerpSample(quad, u0, v0),
+    bilerpSample(quad, u1, v0),
+    bilerpSample(quad, u1, v1),
+    bilerpSample(quad, u0, v1)
+  ];
 }
 
 /**
@@ -92,9 +104,10 @@ function wireframeUvSpecs(kind, accentColor) {
   const mid = 'rgba(247,246,242,0.44)';
   const faint = 'rgba(247,246,242,0.13)';
 
-  // Top notch bar common to all phone slabs
+  // Top notch bar + glowing status indicator quad common to all phone slabs
   const common = [
-    { u0: 0.34, v0: 0.06, u1: 0.66, v1: 0.095, fill: mid }
+    { u0: 0.34, v0: 0.06, u1: 0.66, v1: 0.095, fill: mid },
+    { u0: 0.80, v0: 0.06, u1: 0.90, v1: 0.11, fill: accentColor, opacity: 0.95 }
   ];
 
   switch (kind) {
@@ -205,7 +218,7 @@ function renderFloorGrid(xSpan, zSpan, cx, cy, floorY) {
 export function renderMap3d(theme, mobile, graphData = {}) {
   const ink = palette(theme);
   const { W, pad } = frame(mobile);
-  const H = mobile ? 336 : 364;
+  const H = mobile ? 364 : 396;
   const r = {
     x: 2,
     y: 2,
@@ -232,6 +245,7 @@ export function renderMap3d(theme, mobile, graphData = {}) {
   );
   const pl = ditherPlate(ink, r, bg, { id: 'map3d-pl', radius: 2 });
 
+  const hudFontSize = mobile ? 7.5 : 8.2;
   const topBar = [
     `<text x="${num(innerX)}" y="${num(r.y + 21)}" font-family="${FONT_MONO}" font-size="${mobile ? 9.5 : 10.5}" letter-spacing="0.14em" fill="#F7F6F2" filter="url(#tshadow)">03 / E2E FLOW MAP</text>`,
     `<text x="${num(r.x + r.w - pad)}" y="${num(r.y + 21)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${mobile ? 9 : 10.5}" letter-spacing="0.08em" fill="rgba(247,246,242,0.85)" filter="url(#tshadow)">3D ISOMETRIC · MAESTRO</text>`,
@@ -239,36 +253,38 @@ export function renderMap3d(theme, mobile, graphData = {}) {
       progress: 0.50,
       readout: '03 / 06 · 3D E2E FLOW MAP',
       ticks: mobile ? 32 : 56
-    })
+    }),
+    `<text x="${num(innerX)}" y="${num(r.y + 82)}" font-family="${FONT_MONO}" font-size="${hudFontSize}" letter-spacing="0.08em" fill="rgba(247,246,242,0.84)" filter="url(#tshadow)"><tspan fill="#5AB9FC">●</tspan> SMOKE<tspan dx="${mobile ? 8 : 12}" fill="#E8B49A">●</tspan> CHECKOUT</text>`,
+    `<text x="${num(innerX + innerW)}" y="${num(r.y + 82)}" text-anchor="end" font-family="${FONT_MONO}" font-size="${hudFontSize}" letter-spacing="0.08em" fill="rgba(247,246,242,0.68)" filter="url(#tshadow)">YAW ±21° · ORBITAL 3D</text>`
   ].join('');
 
   const stageClipId = 'map3d-stage-clip';
   const stageRect = {
     x: innerX,
-    y: r.y + 72,
+    y: r.y + 86,
     w: innerW,
-    h: r.h - 102
+    h: r.h - 116
   };
   const cx = r.x + r.w / 2;
-  const cy = mobile ? r.y + 198 : r.y + 206;
-  const worldScaleX = mobile ? 0.64 : 1.26;
-  const worldScaleZ = mobile ? 0.78 : 1.08;
-  const floorY = mobile ? 52 : 64;
-  const slabW = mobile ? 34 : 50;
-  const slabH = mobile ? 54 : 76;
-  const slabThick = mobile ? 9 : 13;
-  const floatY = mobile ? -8 : -10;
+  const cy = mobile ? r.y + 194 : r.y + 208;
+  const worldScaleX = mobile ? 0.64 : 1.24;
+  const worldScaleZ = mobile ? 0.90 : 1.20;
+  const floorY = mobile ? 60 : 76;
+  const slabW = mobile ? 39 : 60;
+  const slabH = mobile ? 64 : 94;
+  const slabThick = mobile ? 11 : 16;
+  const floatY = mobile ? -16 : -22;
 
   // Floor grid spans
   const floorMarkup = renderFloorGrid(
-    mobile ? 185 : 340,
-    mobile ? 88 : 135,
+    mobile ? 190 : 350,
+    mobile ? 95 : 145,
     cx,
     cy,
     floorY
   );
 
-  // Precompute true 3D projected slab corners, extrusion walls, floor shadows & anchor pins
+  // Precompute true 3D projected slab corners, extrusion walls, floor pedestals, shadows & anchor pins
   const nodeMap = new Map();
   const projectedNodes = nodes.map((node) => {
     const wx = (Number(node.x) || 0) * worldScaleX;
@@ -276,6 +292,7 @@ export function renderMap3d(theme, mobile, graphData = {}) {
     const wz = (Number(node.z) || 0) * worldScaleZ;
     const hw = slabW / 2;
     const hh = slabH / 2;
+    const isBackRow = Number(node.z) > 0;
 
     const frames = YAW_KEYFRAMES.map((yaw) => {
       // Front face of 3D floating phone slab
@@ -288,10 +305,18 @@ export function renderMap3d(theme, mobile, graphData = {}) {
       const btr = project3d([wx + hw, wy - hh, wz - slabThick], yaw, PITCH, cx, cy);
       const bbr = project3d([wx + hw, wy + hh, wz - slabThick], yaw, PITCH, cx, cy);
       const bbl = project3d([wx - hw, wy + hh, wz - slabThick], yaw, PITCH, cx, cy);
-      // Center + floor pin + floor shadow quad
+      // Center + floor pin + concentric pedestal pad + floor shadow quad
       const center = project3d([wx, wy, wz], yaw, PITCH, cx, cy);
       const botMid = project3d([wx, wy + hh, wz], yaw, PITCH, cx, cy);
       const floorPin = project3d([wx, floorY, wz], yaw, PITCH, cx, cy);
+      const padW = hw * 1.18;
+      const padD = slabThick * 1.85;
+      const padQuad = [
+        project3d([wx - padW, floorY, wz - padD], yaw, PITCH, cx, cy),
+        project3d([wx + padW, floorY, wz - padD], yaw, PITCH, cx, cy),
+        project3d([wx + padW, floorY, wz + padD * 0.5], yaw, PITCH, cx, cy),
+        project3d([wx - padW, floorY, wz + padD * 0.5], yaw, PITCH, cx, cy)
+      ];
       const shW = hw * 0.92;
       const shD = slabThick * 1.45;
       const shadowQuad = [
@@ -300,12 +325,14 @@ export function renderMap3d(theme, mobile, graphData = {}) {
         project3d([wx + shW, floorY, wz + shD * 0.5], yaw, PITCH, cx, cy),
         project3d([wx - shW, floorY, wz + shD * 0.5], yaw, PITCH, cx, cy)
       ];
-      const labelPos = project3d([wx, floorY + 12, wz + 14], yaw, PITCH, cx, cy);
+      const labelPos = isBackRow
+        ? project3d([wx, wy - hh - (mobile ? 13 : 17), wz], yaw, PITCH, cx, cy)
+        : project3d([wx, floorY + (mobile ? 11 : 14), wz - (mobile ? 12 : 16)], yaw, PITCH, cx, cy);
 
       return {
         tl, tr, br, bl,
         btl, btr, bbr, bbl,
-        center, botMid, floorPin, shadowQuad, labelPos
+        center, botMid, floorPin, padQuad, shadowQuad, labelPos
       };
     });
 
@@ -317,7 +344,7 @@ export function renderMap3d(theme, mobile, graphData = {}) {
   // Back-to-front painter sort at t=0 (initial 3/4 view)
   projectedNodes.sort((a, b) => b.sortDepth - a.sortDepth);
 
-  // 3D elevated parabolic flow arcs + projected floor shadow arcs + traveling signal dots
+  // 3D elevated parabolic flow arcs + projected floor shadow arcs + 2 staggered traveling signal comets
   const edgeParts = [];
   for (let ei = 0; ei < edges.length; ei++) {
     const edge = edges[ei];
@@ -335,13 +362,15 @@ export function renderMap3d(theme, mobile, graphData = {}) {
 
     const dArcValues = [];
     const dFloorValues = [];
-    const dotXs = [];
-    const dotYs = [];
+    const headXs = [];
+    const headYs = [];
+    const tailXs = [];
+    const tailYs = [];
     const kCount = YAW_KEYFRAMES.length;
 
     const midWx = (fromEntry.wx + toEntry.wx) / 2;
     const midWz = (fromEntry.wz + toEntry.wz) / 2;
-    const apexWy = floatY - (mobile ? 26 : 36);
+    const apexWy = floatY - (mobile ? 32 : 44);
 
     for (let k = 0; k < kCount; k++) {
       const yaw = YAW_KEYFRAMES[k];
@@ -354,33 +383,44 @@ export function renderMap3d(theme, mobile, graphData = {}) {
       const f2 = toEntry.frames[k].floorPin;
       dFloorValues.push(`M${num(f1.x)},${num(f1.y)} L${num(f2.x)},${num(f2.y)}`);
 
-      const tRaw = ((k / (kCount - 1)) + ei * 0.17) % 1;
-      const omt = 1 - tRaw;
-      const bx = omt * omt * p1.x + 2 * omt * tRaw * pApex.x + tRaw * tRaw * p2.x;
-      const by = omt * omt * p1.y + 2 * omt * tRaw * pApex.y + tRaw * tRaw * p2.y;
-      dotXs.push(num(bx));
-      dotYs.push(num(by));
+      const tHead = ((k / (kCount - 1)) + ei * 0.17) % 1;
+      const omtH = 1 - tHead;
+      headXs.push(num(omtH * omtH * p1.x + 2 * omtH * tHead * pApex.x + tHead * tHead * p2.x));
+      headYs.push(num(omtH * omtH * p1.y + 2 * omtH * tHead * pApex.y + tHead * tHead * p2.y));
+
+      const tTail = (tHead - 0.075 + 1) % 1;
+      const omtT = 1 - tTail;
+      tailXs.push(num(omtT * omtT * p1.x + 2 * omtT * tTail * pApex.x + tTail * tTail * p2.x));
+      tailYs.push(num(omtT * omtT * p1.y + 2 * omtT * tTail * pApex.y + tTail * tTail * p2.y));
     }
 
     // Subtle floor route trace
     edgeParts.push(
-      `<path d="${dFloorValues[0]}" fill="none" stroke="${edgeStroke}" stroke-width="1" stroke-opacity="0.26" stroke-dasharray="2 3">` +
+      `<path d="${dFloorValues[0]}" fill="none" stroke="${edgeStroke}" stroke-width="1" stroke-opacity="0.28" stroke-dasharray="2 3">` +
       `<animate attributeName="d" values="${dFloorValues.join(';')}" keyTimes="${KEY_TIMES}" dur="${ANIM_DUR}" repeatCount="indefinite"/>` +
       `</path>`
     );
 
     // Elevated 3D parabolic flow arc
     edgeParts.push(
-      `<path d="${dArcValues[0]}" fill="none" stroke="${edgeStroke}" stroke-width="1.45" stroke-opacity="0.82" stroke-dasharray="4 2.5">` +
+      `<path d="${dArcValues[0]}" fill="none" stroke="${edgeStroke}" stroke-width="1.5" stroke-opacity="0.86" stroke-dasharray="4 2.5">` +
       `<animate attributeName="d" values="${dArcValues.join(';')}" keyTimes="${KEY_TIMES}" dur="${ANIM_DUR}" repeatCount="indefinite"/>` +
       `</path>`
     );
 
-    const dotColor = edgeFailed ? FAIL_RED : '#FFE5CE';
+    // 2 staggered animated signal comets: bright head + trailing pulse
+    const headColor = edgeFailed ? FAIL_RED : '#FFE5CE';
+    const tailColor = edgeFailed ? '#FF6B8A' : edgeStroke;
     edgeParts.push(
-      `<circle cx="${dotXs[0]}" cy="${dotYs[0]}" r="2.8" fill="${dotColor}" opacity="0.95">` +
-      `<animate attributeName="cx" values="${dotXs.join(';')}" keyTimes="${KEY_TIMES}" dur="${ANIM_DUR}" repeatCount="indefinite"/>` +
-      `<animate attributeName="cy" values="${dotYs.join(';')}" keyTimes="${KEY_TIMES}" dur="${ANIM_DUR}" repeatCount="indefinite"/>` +
+      `<circle cx="${tailXs[0]}" cy="${tailYs[0]}" r="1.9" fill="${tailColor}" opacity="0.72">` +
+      `<animate attributeName="cx" values="${tailXs.join(';')}" keyTimes="${KEY_TIMES}" dur="${ANIM_DUR}" repeatCount="indefinite"/>` +
+      `<animate attributeName="cy" values="${tailYs.join(';')}" keyTimes="${KEY_TIMES}" dur="${ANIM_DUR}" repeatCount="indefinite"/>` +
+      `</circle>`
+    );
+    edgeParts.push(
+      `<circle cx="${headXs[0]}" cy="${headYs[0]}" r="2.8" fill="${headColor}" opacity="0.96">` +
+      `<animate attributeName="cx" values="${headXs.join(';')}" keyTimes="${KEY_TIMES}" dur="${ANIM_DUR}" repeatCount="indefinite"/>` +
+      `<animate attributeName="cy" values="${headYs.join(';')}" keyTimes="${KEY_TIMES}" dur="${ANIM_DUR}" repeatCount="indefinite"/>` +
       `</circle>`
     );
   }
@@ -390,15 +430,25 @@ export function renderMap3d(theme, mobile, graphData = {}) {
   const cardParts = projectedNodes.map(({ node, frames }) => {
     const isFailed = node.status === 'failed';
     const frameStroke = isFailed ? FAIL_RED : '#5AB9FC';
-    const wallFill = isFailed ? '#8C1630' : '#1332D6';
-    const topWallFill = isFailed ? '#B82040' : '#2E5BFF';
+    const screenBorder = isFailed ? FAIL_RED : '#72C4FF';
+    const topWallFill = isFailed ? '#C42446' : '#3E6BFF';
+    const leftWallFill = isFailed ? '#8F1630' : '#1638D6';
+    const rightWallFill = isFailed ? '#6A1024' : '#0D2080';
+    const bottomWallFill = isFailed ? '#4F0A1B' : '#091454';
+    const padFill = isFailed ? 'rgba(255,42,82,0.16)' : 'rgba(19,50,214,0.16)';
     const accentColor = isFailed ? FAIL_RED : '#5AB9FC';
 
     const code = esc(node.code || '');
     const label = esc(String(node.label || node.id || '').toUpperCase());
     const caption = code ? `${code} ${label}` : label;
 
-    // Floor shadow polygon
+    // Concentric glowing floor pedestal halo
+    const padPoly = animPoly(
+      frames.map((f) => f.padQuad),
+      `fill="${padFill}" stroke="${frameStroke}" stroke-opacity="0.48" stroke-width="0.8"`
+    );
+
+    // Soft dark floor shadow polygon
     const shadowPoly = animPoly(
       frames.map((f) => f.shadowQuad),
       'fill="#02040C" opacity="0.58"'
@@ -417,24 +467,39 @@ export function renderMap3d(theme, mobile, graphData = {}) {
       `<animate attributeName="cy" values="${frames.map((f) => num(f.floorPin.y)).join(';')}" keyTimes="${KEY_TIMES}" dur="${ANIM_DUR}" repeatCount="indefinite"/>` +
       `</circle>`;
 
-    // 3D Extruded walls: top bevel, left bevel, right bevel (always project cleanly across -22..+22 deg yaw)
-    const topWall = animPoly(
-      frames.map((f) => [f.btl, f.btr, f.tr, f.tl]),
-      `fill="${topWallFill}" stroke="${frameStroke}" stroke-width="0.65" opacity="0.92"`
+    // Directional beveled 3D chassis walls
+    const bottomWall = animPoly(
+      frames.map((f) => [f.bbl, f.bbr, f.br, f.bl]),
+      `fill="${bottomWallFill}" stroke="${frameStroke}" stroke-width="0.6" opacity="0.92"`
     );
     const leftWall = animPoly(
       frames.map((f) => [f.btl, f.tl, f.bl, f.bbl]),
-      `fill="${wallFill}" stroke="${frameStroke}" stroke-width="0.65" opacity="0.90"`
+      `fill="${leftWallFill}" stroke="${frameStroke}" stroke-width="0.65" opacity="0.92"`
     );
     const rightWall = animPoly(
       frames.map((f) => [f.tr, f.btr, f.bbr, f.br]),
-      `fill="${wallFill}" stroke="${frameStroke}" stroke-width="0.65" opacity="0.90"`
+      `fill="${rightWallFill}" stroke="${frameStroke}" stroke-width="0.65" opacity="0.92"`
+    );
+    const topWall = animPoly(
+      frames.map((f) => [f.btl, f.btr, f.tr, f.tl]),
+      `fill="${topWallFill}" stroke="${frameStroke}" stroke-width="0.65" opacity="0.94"`
     );
 
-    // Front 3D perspective screen quad
+    // Front OLED 3D perspective screen quad
     const frontQuad = animPoly(
       frames.map((f) => [f.tl, f.tr, f.br, f.bl]),
-      `fill="#070B1C" stroke="${frameStroke}" stroke-width="1.3"`
+      `fill="#060A18" stroke="${screenBorder}" stroke-width="1.35"`
+    );
+
+    // Subtle diagonal 3D glass reflection sheen across upper-left corner
+    const sheenPoly = animPoly(
+      frames.map((f) => [
+        bilerpSample(f, 0.03, 0.03),
+        bilerpSample(f, 0.62, 0.03),
+        bilerpSample(f, 0.28, 0.42),
+        bilerpSample(f, 0.03, 0.42)
+      ]),
+      'fill="rgba(199,232,255,0.09)"'
     );
 
     // Bilinear-projected 3D wireframe UI shapes inside the screen quad
@@ -449,17 +514,19 @@ export function renderMap3d(theme, mobile, graphData = {}) {
       return animPoly(qFrames, attrs);
     }).join('');
 
-    // Animated label anchored on the 3D floor plane below the depth pin
+    // Animated label inside a crisp compact dark obsidian pill (back-row above phone, front-row below pedestal)
+    const pillW = caption.length * (mobile ? 5.2 : 6.1) + 12;
     const labelTranslateVals = frames.map((f) => `${num(f.labelPos.x)} ${num(f.labelPos.y)}`).join(';');
     const labelMarkup = [
       `<g transform="translate(${num(frames[0].labelPos.x)} ${num(frames[0].labelPos.y)})">`,
       `<animateTransform attributeName="transform" type="translate" values="${labelTranslateVals}" keyTimes="${KEY_TIMES}" dur="${ANIM_DUR}" repeatCount="indefinite"/>`,
-      `<text x="0" y="0" text-anchor="middle" font-family="${FONT_MONO}" font-size="${mobile ? 7.2 : 8.8}" font-weight="600" letter-spacing="${mobile ? '0.05em' : '0.08em'}" fill="#F7F6F2" filter="url(#tshadow)">${caption}</text>`,
+      `<rect x="${num(-pillW / 2)}" y="-9.5" width="${num(pillW)}" height="13.5" rx="2" fill="rgba(7,11,28,0.88)" stroke="${frameStroke}" stroke-opacity="0.55" stroke-width="0.75"/>`,
+      `<text x="0" y="0.5" text-anchor="middle" font-family="${FONT_MONO}" font-size="${mobile ? 7.2 : 8.4}" font-weight="600" letter-spacing="${mobile ? '0.05em' : '0.07em'}" fill="#F7F6F2">${caption}</text>`,
       `</g>`
     ].join('');
 
     labelParts.push(labelMarkup);
-    return shadowPoly + pinLine + baseDot + leftWall + rightWall + topWall + frontQuad + uiPolys;
+    return padPoly + shadowPoly + pinLine + baseDot + bottomWall + leftWall + rightWall + topWall + frontQuad + uiPolys + sheenPoly;
   });
 
   // Bottom quiet legend & status strip

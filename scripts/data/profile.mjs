@@ -13,7 +13,7 @@ export const profile = {
     ],
     right: [
       { icon: 'location', text: 'Base: Tangerang, ID' },
-      { icon: 'school', text: 'B.Sc. Informatics, UNPAM' },
+      { icon: 'school', text: 'Informatics Student, UNPAM' },
       { icon: 'status', text: 'Status: Open to Internship' }
     ]
   },
