@@ -124,14 +124,16 @@ function buildHtml() {
     <div class="stack">
       <a href="https://raihanmeilano.vercel.app" target="_blank" rel="noopener noreferrer">${pic('../assets/svg', 'hero', `${profile.name} — ${profile.headline}`)}
       </a>
-      <a href="https://raihanmeilano.vercel.app" target="_blank" rel="noopener noreferrer">${pic('../live', 'record', `Dossier — ${profile.name}`)}
-      </a>${pic('../live', 'stats', 'Field Data Stats')}${pic('../assets/svg', 'header-loadout', '01 — Loadout')}${pic('../assets/svg', 'loadout', 'Loadout — 30 Items Equipped')}${pic('../assets/svg', 'header-languages', '02 — Most Used Languages')}
-      <a href="https://github.com/${profile.handle}" target="_blank" rel="noopener noreferrer">${pic('../live', 'languages', 'Most Used Languages')}
-      </a>${pic('../assets/svg', 'header-heatmap', '03 — Thermal Activity')}
-      <a href="https://github.com/${profile.handle}" target="_blank" rel="noopener noreferrer">${pic('../live', 'heatmap', 'Thermal Activity Heatmap')}
-      </a>${pic('../assets/svg', 'header-comms', '04 — Comms')}
+      <a href="https://raihanmeilano.vercel.app" target="_blank" rel="noopener noreferrer">${pic('../live', 'record', `01 / Dossier — ${profile.name}`)}
+      </a>${pic('../live', 'stats', 'Field Data Stats')}${pic('../assets/svg', 'architecture', '02 / Architecture — FDE & AI Systems Stack')}${pic('../assets/svg', 'map3d', '03 / E2E Flow Map — Flutter + Maestro')}${pic('../assets/svg', 'streamgraph', '03B / E2E Stream — Maestro Run History')}
+      <a href="https://github.com/${profile.handle}" target="_blank" rel="noopener noreferrer">${pic('../live', 'languages', '04 / Most Used Languages')}
+      </a>
+      <a href="https://github.com/${profile.handle}" target="_blank" rel="noopener noreferrer">${pic('../live', 'heatmap', '05 / Thermal Activity Heatmap')}
+      </a>
       <div class="comms-row">${profile.comms.map(commPic).join('')}
-      </div>${pic('../assets/svg', 'footer', profile.footer.title)}
+      </div>
+      <a href="mailto:raihan.s.a.meilano@gmail.com">${pic('../assets/svg', 'footer', `06 / Contact — ${profile.fullName}`)}
+      </a>
     </div>
   </main>
 </body>

@@ -140,6 +140,110 @@ export function fbmBayerPlate(moodName, width, height, opts = {}) {
 }
 
 /**
+ * Pure abstract atmospheric sky + subtle rectilinear skyline silhouette in 2-color 1-bit
+ * 8x8 Bayer ordered dither: Electric Cobalt (#1332D6) + Warm Dusk Sand (#AE9F86), zero black,
+ * zero human face/portrait, with a calm Electric Cobalt lower-center reading anchor for the
+ * monumental Instrument Serif title.
+ *
+ * @param {number} width
+ * @param {number} height
+ * @param {{ mobile?: boolean }} [opts]
+ * @returns {string} PNG data URI
+ */
+export function heroAbstractBayerPlate(width, height, { mobile = false } = {}) {
+  const colA = MOODS.hero.a; // Electric Cobalt #1332D6
+  const colB = MOODS.hero.b; // Warm Dusk Sand #AE9F86
+  const rgba = new Uint8Array(width * height * 4);
+  const asp = width / Math.max(1, height);
+
+  // Subtle architectural rectilinear skyline silhouettes across upper-mid third
+  // [uCenter, halfWidth, topV, baseV, strength]
+  const towers = mobile
+    ? [
+        [0.09, 0.055, 0.30, 0.62, 0.34],
+        [0.19, 0.038, 0.24, 0.62, 0.40],
+        [0.27, 0.044, 0.36, 0.62, 0.28],
+        [0.37, 0.026, 0.29, 0.60, 0.22],
+        [0.64, 0.030, 0.27, 0.60, 0.24],
+        [0.74, 0.048, 0.33, 0.62, 0.32],
+        [0.83, 0.036, 0.22, 0.62, 0.42],
+        [0.92, 0.052, 0.31, 0.62, 0.35]
+      ]
+    : [
+        [0.06, 0.036, 0.28, 0.60, 0.36],
+        [0.12, 0.026, 0.20, 0.60, 0.44],
+        [0.17, 0.032, 0.34, 0.60, 0.30],
+        [0.24, 0.022, 0.25, 0.59, 0.34],
+        [0.30, 0.028, 0.38, 0.59, 0.24],
+        [0.69, 0.024, 0.36, 0.59, 0.25],
+        [0.76, 0.030, 0.23, 0.60, 0.36],
+        [0.82, 0.022, 0.31, 0.60, 0.30],
+        [0.88, 0.034, 0.19, 0.60, 0.44],
+        [0.95, 0.038, 0.30, 0.60, 0.34]
+      ];
+
+  for (let y = 0; y < height; y++) {
+    const v = (y + 0.5) / height;
+    const py = v - 0.5;
+    const by = (y & 7) << 3;
+    const row = y * width;
+
+    // Warm atmospheric glow strongest in upper sky, receding gently into lower reading anchor
+    const skySweep = 1 - smoothstep(0.14, 0.78, v);
+    const horizonPlane =
+      Math.exp(-Math.pow((v - 0.54) / 0.055, 2)) * 0.18 +
+      Math.exp(-Math.pow((v - 0.60) / 0.028, 2)) * 0.12;
+    const lowerBand = smoothstep(mobile ? 0.46 : 0.38, mobile ? 0.84 : 0.78, v);
+
+    for (let x = 0; x < width; x++) {
+      const u = (x + 0.5) / width;
+      const px = (u - 0.5) * asp;
+
+      // Flowing 4-octave FBM atmospheric sky waves
+      const qx = px * 1.42 + 0.58;
+      const qy = py * 1.42 - 0.24;
+      const n1 = fbm(qx, qy);
+      const n2 = fbm(qx + n1 * 1.55 - 0.14, qy + n1 * 1.25 + 0.22);
+      const wave = n2 * 0.78 + n1 * 0.18 + (u * 0.18 - v * 0.24);
+      let field = smoothstep(0.18, 0.84, wave) * (0.48 + 0.46 * skySweep) + horizonPlane;
+
+      // Architectural rectilinear skyline silhouettes fading across upper-mid third
+      for (let ti = 0; ti < towers.length; ti++) {
+        const [uc, hw, tv, bv, str] = towers[ti];
+        const dx = Math.abs(u - uc);
+        if (dx <= hw && v >= tv && v <= bv) {
+          const vFade = smoothstep(bv, tv + 0.05, v);
+          const edgeRim = dx > hw - (mobile ? 0.008 : 0.005) ? 0.08 : 0;
+          field -= str * vFade;
+          field += edgeRim;
+        }
+      }
+
+      // Calm deep Electric Cobalt lower-center reading anchor for monumental white serif title
+      const centerX = 1 - smoothstep(0.14, 0.52, Math.abs(u - 0.5));
+      const titleAnchor = lowerBand * (0.34 + 0.46 * centerX);
+      // Slight top-edge calm band so top-left tag & top-right pill sit crisply
+      const topCalm = (1 - smoothstep(0.0, 0.16, v)) * 0.16;
+
+      field = clamp01(field - titleAnchor - topCalm);
+
+      const b = BAYER_8[by + (x & 7)];
+      const jitter = hash2(x, y) * 0.12 - 0.06;
+      const threshold = clamp01(b + jitter);
+
+      const rgb = field > threshold ? colB : colA;
+      const off = (row + x) << 2;
+      rgba[off] = rgb[0];
+      rgba[off + 1] = rgb[1];
+      rgba[off + 2] = rgb[2];
+      rgba[off + 3] = 255;
+    }
+  }
+
+  return toDataUri(width, height, rgba);
+}
+
+/**
  * Renders the full-bleed Hero portrait + Jakarta skyline in pure 2-color 1-bit Bayer dither:
  * Electric Cobalt (#1332D6) + Warm Dusk Sand (#AE9F86), zero black, with deep Electric Cobalt
  * lower chest anchor so monumental white Instrument Serif title pops cleanly (matches 1e78.jpg).

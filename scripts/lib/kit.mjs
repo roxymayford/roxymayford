@@ -241,6 +241,63 @@ export function scanBeam(ink, rect, { dur = '7.5s', begin = '0s', id = 'scan' } 
 }
 
 /**
+ * GitHub-Android-safe cycling dispatch ticker using plain crisp <text> + SMIL opacity crossfade.
+ * NEVER uses <mask> or filter="url(#tshadow)" on animated <text> (GitHub Android renders those blank).
+ * Line 0 starts at opacity="1" so static renderers and all clients display crisp text at t=0.
+ */
+export function dispatchTicker(
+  lines,
+  { x, y, fontSize = 10.5, ink, cycleSec = 15 } = {}
+) {
+  const safeLines = Array.isArray(lines) && lines.length > 0 ? lines : [''];
+  const n = safeLines.length;
+  const fill = ink?.strong || '#F7F6F2';
+
+  if (n === 1) {
+    return `<g class="dispatch-ticker"><text x="${num(x)}" y="${num(y)}" font-family="${FONT_MONO}" font-size="${num(fontSize)}" fill="${fill}" opacity="1">${esc(safeLines[0])}</text></g>`;
+  }
+
+  const fade = Number(Math.min(0.035, 0.22 / n).toFixed(4));
+  const groups = [];
+
+  for (let i = 0; i < n; i++) {
+    const startFrac = i / n;
+    const endFrac = (i + 1) / n;
+    const keyTimes = [];
+    const values = [];
+
+    if (i === 0) {
+      const holdEnd = Number((endFrac - fade).toFixed(4));
+      const hideAt = Number(endFrac.toFixed(4));
+      const preWrap = Number(Math.max(hideAt + 0.01, 1 - fade).toFixed(4));
+      keyTimes.push(0, holdEnd, hideAt, preWrap, 1);
+      values.push(1, 1, 0, 0, 1);
+    } else {
+      const startAt = Number(startFrac.toFixed(4));
+      const showDone = Number(Math.min(1, startFrac + fade).toFixed(4));
+      const holdEnd = Number(Math.max(showDone, endFrac - fade).toFixed(4));
+      const hideAt = Number(Math.min(1, endFrac).toFixed(4));
+      keyTimes.push(0, startAt, showDone, holdEnd, hideAt);
+      values.push(0, 0, 1, 1, 0);
+      if (hideAt < 1) {
+        keyTimes.push(1);
+        values.push(0);
+      }
+    }
+
+    const initialOp = i === 0 ? '1' : '0';
+    groups.push(
+      `<text x="${num(x)}" y="${num(y)}" font-family="${FONT_MONO}" font-size="${num(fontSize)}" fill="${fill}" opacity="${initialOp}">` +
+      `${esc(safeLines[i])}` +
+      `<animate attributeName="opacity" values="${values.join(';')}" keyTimes="${keyTimes.join(';')}" dur="${num(cycleSec)}s" repeatCount="indefinite"/>` +
+      `</text>`
+    );
+  }
+
+  return `<g class="dispatch-ticker">${groups.join('')}</g>`;
+}
+
+/**
  * Safari/Camo-safe cycling typewriter using <mask> (never zero-width <clipPath>).
  */
 export function typewriterMask(

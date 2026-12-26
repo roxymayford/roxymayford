@@ -1,0 +1,24 @@
+{
+  "project": "MOBILE E2E · FLUTTER + MAESTRO",
+  "baseline": true,
+  "updatedAt": "2026-12-26",
+  "flows": [
+    { "id": "smoke", "label": "Smoke Launch", "steps": 6, "status": "passed" },
+    { "id": "checkout", "label": "Catalog & Cart", "steps": 14, "status": "passed" }
+  ],
+  "nodes": [
+    { "id": "entry",   "code": "01", "label": "Entry",   "kind": "splash",  "x": -220, "y": 0, "z": -40, "status": "passed", "visits": 28 },
+    { "id": "auth",    "code": "02", "label": "Auth",    "kind": "form",    "x": -132, "y": 0, "z":  45, "status": "passed", "visits": 28 },
+    { "id": "feed",    "code": "03", "label": "Feed",    "kind": "cards",   "x":  -44, "y": 0, "z": -35, "status": "passed", "visits": 22 },
+    { "id": "catalog", "code": "04", "label": "Catalog", "kind": "grid",    "x":   44, "y": 0, "z":  45, "status": "passed", "visits": 20 },
+    { "id": "detail",  "code": "05", "label": "Detail",  "kind": "detail",  "x":  132, "y": 0, "z": -35, "status": "passed", "visits": 19 },
+    { "id": "cart",    "code": "06", "label": "Cart",    "kind": "summary", "x":  220, "y": 0, "z":  35, "status": "passed", "visits": 19 }
+  ],
+  "edges": [
+    { "from": "entry",   "to": "auth",    "flow": "smoke" },
+    { "from": "auth",    "to": "feed",    "flow": "checkout" },
+    { "from": "feed",    "to": "catalog", "flow": "checkout" },
+    { "from": "catalog", "to": "detail",  "flow": "checkout" },
+    { "from": "detail",  "to": "cart",    "flow": "checkout" }
+  ]
+}

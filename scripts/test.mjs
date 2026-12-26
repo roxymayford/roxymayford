@@ -9,9 +9,12 @@ import {
   BAYER_8,
   cardDitherPlate,
   heatmapBackdropPlate,
+  heroAbstractBayerPlate,
   horizonDitherPlate,
   portraitDitherPlate
 } from './lib/bayer.mjs';
+import { project3d, renderMap3d } from './lib/map3d.mjs';
+import { computeWiggleStack, renderStreamgraph } from './lib/streamgraph.mjs';
 import {
   ALLOWED_PRIVATE_REPOS,
   EXCLUDED_LANGUAGES,
@@ -30,6 +33,8 @@ const STATIC_SVG_DIR = join(ROOT, 'assets', 'svg');
 const LIVE_SVG_DIR = join(ROOT, 'live');
 const PORTRAIT_LUMA_PATH = join(__dirname, 'data', 'portrait-luma.json');
 const ACTIVITY_PATH = join(__dirname, 'data', 'activity.json');
+const GRAPH_PATH = join(ROOT, 'data', 'graph.json');
+const HISTORY_PATH = join(ROOT, 'data', 'history.json');
 const README_PATH = join(ROOT, 'README.md');
 
 const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -142,6 +147,19 @@ test('bayer.mjs: heatmapBackdropPlate and horizonDitherPlate return valid PNG da
     assertValidPngDataUri(hz, 64, 32);
     assert.equal(hz, horizonDitherPlate(theme, 64, 32));
   }
+});
+
+test('bayer.mjs: heroAbstractBayerPlate is deterministic and returns valid PNG data URIs (desktop & mobile)', () => {
+  const deskA = heroAbstractBayerPlate(96, 48, { mobile: false });
+  const deskB = heroAbstractBayerPlate(96, 48, { mobile: false });
+  const mobA = heroAbstractBayerPlate(64, 56, { mobile: true });
+  const mobB = heroAbstractBayerPlate(64, 56, { mobile: true });
+
+  assert.equal(deskA, deskB, 'heroAbstractBayerPlate(desktop) must be deterministic');
+  assert.equal(mobA, mobB, 'heroAbstractBayerPlate(mobile) must be deterministic');
+  assert.notEqual(deskA, mobA, 'desktop and mobile hero abstract plates should differ');
+  assertValidPngDataUri(deskA, 96, 48);
+  assertValidPngDataUri(mobA, 64, 56);
 });
 
 // ============================================================================
@@ -368,9 +386,133 @@ test('heatmap.mjs: renderThermalHeatmapRgba renders valid RGBA Uint8ClampedArray
 });
 
 // ============================================================================
-// 5. SVG Integrity & GitHub Camo Audit (All 52 SVGs + README.md)
+// 4B. scripts/lib/map3d.mjs
 // ============================================================================
-test('SVG Integrity & GitHub Camo Audit across all 52 generated SVGs', () => {
+test('map3d.mjs: project3d computes accurate perspective projection and handles yaw/pitch', () => {
+  const origin = project3d([0, 0, 0], 0, 0.48, 400, 190);
+  assert.equal(origin.x, 400);
+  assert.equal(origin.y, 190);
+  assert.equal(origin.s, 1);
+  assert.equal(origin.depth, 0);
+
+  const shifted = project3d([100, 0, 0], 0, 0.48, 400, 190);
+  assert.ok(shifted.x > 400, 'positive x should project right of center at yaw=0');
+  assert.equal(shifted.y, 190);
+
+  const nearer = project3d([0, 0, -100], 0, 0, 400, 190);
+  const farther = project3d([0, 0, 100], 0, 0, 400, 190);
+  assert.ok(nearer.s > farther.s, 'closer z should have larger perspective scale');
+
+  const rotated = project3d([100, 0, 0], Math.PI / 2, 0, 400, 190);
+  assert.ok(Math.abs(rotated.x - 400) < 1e-6, '90deg yaw maps +x onto depth axis');
+  assert.ok(rotated.depth > 99, '90deg yaw moves +x into positive depth');
+});
+
+test('map3d.mjs: renderMap3d outputs valid SVG with yaw animation, failure red frame, and zero internal names', () => {
+  const graphData = JSON.parse(readFileSync(GRAPH_PATH, 'utf8'));
+
+  for (const theme of ['dark', 'light']) {
+    for (const mobile of [false, true]) {
+      const svg = renderMap3d(theme, mobile, graphData);
+      assert.ok(svg.startsWith('<svg '), 'renderMap3d must start with <svg ');
+      assert.ok(svg.trim().endsWith('</svg>'), 'renderMap3d must end with </svg>');
+      assert.ok(svg.includes('<animateTransform'), 'renderMap3d must include SMIL yaw <animateTransform>');
+      assert.ok(!/\bNaN\b/.test(svg), 'renderMap3d must not contain NaN');
+      assert.ok(!/lazego|kantin|viktor/i.test(svg), 'renderMap3d must not contain internal/non-anonymized names');
+    }
+  }
+
+  const failingGraph = {
+    ...graphData,
+    nodes: graphData.nodes.map((n, idx) => (idx === 1 ? { ...n, status: 'failed' } : n))
+  };
+  const failSvg = renderMap3d('dark', false, failingGraph);
+  assert.ok(failSvg.includes('#FF2A52'), 'failing node must render red failure frame (#FF2A52)');
+  assert.ok(failSvg.includes('FAILURE DETECTED'), 'failing graph must report FAILURE DETECTED');
+});
+
+// ============================================================================
+// 4C. scripts/lib/streamgraph.mjs
+// ============================================================================
+test('streamgraph.mjs: computeWiggleStack produces centered stacked layers without NaN', () => {
+  const history = JSON.parse(readFileSync(HISTORY_PATH, 'utf8'));
+  const flowIds = history.flows.map((f) => f.id);
+  const stack = computeWiggleStack(history.weeks, flowIds);
+
+  assert.equal(stack.layers.length, flowIds.length);
+  assert.ok(stack.maxY > stack.minY, 'expected positive vertical span');
+  assert.ok(Math.abs((stack.minY + stack.maxY) / 2) < 1e-6, 'wiggle stack should be centered around 0');
+  for (const layer of stack.layers) {
+    assert.equal(layer.points.length, history.weeks.length);
+    for (const [lo, hi] of layer.points) {
+      assert.ok(Number.isFinite(lo) && Number.isFinite(hi), 'stack coords must be finite');
+      assert.ok(hi >= lo, 'upper edge must be >= lower edge');
+    }
+  }
+
+  const emptyStack = computeWiggleStack([], []);
+  assert.deepEqual(emptyStack, { layers: [], minY: 0, maxY: 0 });
+});
+
+test('streamgraph.mjs: renderStreamgraph emits smooth cubic curves, red failure dot, and safe <2 weeks fallback', () => {
+  const history = JSON.parse(readFileSync(HISTORY_PATH, 'utf8'));
+
+  for (const theme of ['dark', 'light']) {
+    for (const mobile of [false, true]) {
+      const svg = renderStreamgraph(theme, mobile, history);
+      assert.ok(svg.startsWith('<svg '), 'renderStreamgraph must start with <svg ');
+      assert.ok(svg.trim().endsWith('</svg>'), 'renderStreamgraph must end with </svg>');
+      assert.ok(/<path d="M[^"]*C[^"]*"/.test(svg), 'renderStreamgraph must emit smooth cubic B-spline curves');
+      assert.ok(!/\bNaN\b/.test(svg), 'renderStreamgraph must not contain NaN');
+    }
+  }
+
+  const failedHistory = {
+    ...history,
+    weeks: history.weeks.map((w, idx) => (idx === 2 ? { ...w, failed: true } : w))
+  };
+  const failSvg = renderStreamgraph('dark', false, failedHistory);
+  assert.ok(
+    /<circle[^>]*fill="#FF2A52"/.test(failSvg),
+    'week with failed:true must render #FF2A52 failure marker dot'
+  );
+
+  for (const shortWeeks of [[], [history.weeks[0]]]) {
+    const fallbackSvg = renderStreamgraph('dark', false, { ...history, weeks: shortWeeks });
+    assert.ok(fallbackSvg.startsWith('<svg '), 'fallback must still be valid SVG');
+    assert.ok(!/\bNaN\b/.test(fallbackSvg), 'fallback with <2 weeks must not contain NaN');
+    assert.ok(!/\bundefined\b/.test(fallbackSvg), 'fallback with <2 weeks must not contain undefined');
+    assert.ok(fallbackSvg.includes('AWAITING'), 'fallback should render awaiting message');
+  }
+});
+
+// ============================================================================
+// 5. Face-Free, GitHub-Android Safety & SVG Integrity Audit (All 44 SVGs)
+// ============================================================================
+test('Face-free & GitHub-Android safety: zero hero masks/portraits, zero record portraits, zero leftover header/loadout SVGs', () => {
+  const staticNames = readdirSync(STATIC_SVG_DIR).filter((f) => f.endsWith('.svg'));
+  const leftover = staticNames.filter((f) => f.startsWith('header-') || f.startsWith('loadout-'));
+  assert.deepEqual(leftover, [], `unexpected leftover obsolete SVGs: ${leftover.join(', ')}`);
+
+  for (const heroName of ['hero-dark.svg', 'hero-light.svg', 'hero-dark-mobile.svg', 'hero-light-mobile.svg']) {
+    const content = readFileSync(join(STATIC_SVG_DIR, heroName), 'utf8');
+    assert.ok(!/<mask\b/i.test(content), `${heroName} must contain ZERO <mask> tags (GitHub Android safety)`);
+    assert.ok(!/portrait-luma|hero-luma/i.test(content), `${heroName} must contain ZERO portrait-luma/hero-luma references`);
+  }
+
+  for (const recName of ['record-dark.svg', 'record-light.svg', 'record-dark-mobile.svg', 'record-light-mobile.svg']) {
+    const content = readFileSync(join(LIVE_SVG_DIR, recName), 'utf8');
+    const images = content.match(/<image\b/gi) || [];
+    assert.equal(images.length, 1, `${recName} must have only 1 background Bayer <image> (no portrait), got ${images.length}`);
+  }
+
+  for (const mapName of ['map3d-dark.svg', 'map3d-light.svg', 'map3d-dark-mobile.svg', 'map3d-light-mobile.svg']) {
+    const content = readFileSync(join(STATIC_SVG_DIR, mapName), 'utf8');
+    assert.ok(!/lazego|kantin|viktor/i.test(content), `${mapName} must not contain internal/non-anonymized names`);
+  }
+});
+
+test('SVG Integrity & GitHub Camo Audit across all 44 generated SVGs', () => {
   const staticFiles = readdirSync(STATIC_SVG_DIR)
     .filter((f) => f.endsWith('.svg'))
     .sort()
@@ -381,9 +523,9 @@ test('SVG Integrity & GitHub Camo Audit across all 52 generated SVGs', () => {
     .map((f) => join(LIVE_SVG_DIR, f));
 
   const allFiles = [...staticFiles, ...liveFiles];
-  assert.equal(staticFiles.length, 36, `expected 36 static SVGs, got ${staticFiles.length}`);
+  assert.equal(staticFiles.length, 28, `expected 28 static SVGs, got ${staticFiles.length}`);
   assert.equal(liveFiles.length, 16, `expected 16 live SVGs, got ${liveFiles.length}`);
-  assert.equal(allFiles.length, 52, `expected 52 total SVGs, got ${allFiles.length}`);
+  assert.equal(allFiles.length, 44, `expected 44 total SVGs, got ${allFiles.length}`);
 
   const MAX_BYTES = 300 * 1024;
   const externalHrefRe = /(?:xlink:)?href\s*=\s*["']\s*https?:\/\//i;

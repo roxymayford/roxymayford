@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-26T04:22:00Z",
+  "generatedAt": "2026-12-26T05:40:00Z",
   "title": "Design System: roxymayford — GitHub Profile Visual System",
   "extensions": {
     "colorMeta": {
@@ -19,6 +19,21 @@
           "#DCE3FC"
         ]
       },
+      "deep-royal-cobalt": {
+        "role": "primary",
+        "displayName": "Deep Royal Cobalt",
+        "canonical": "#081358",
+        "tonalRamp": [
+          "#04092B",
+          "#081358",
+          "#102182",
+          "#1D34AD",
+          "#3650D1",
+          "#637AE3",
+          "#9AAAF0",
+          "#D6DDF9"
+        ]
+      },
       "glacier-sky": {
         "role": "primary",
         "displayName": "Glacier Sky",
@@ -34,9 +49,39 @@
           "#E3F4FF"
         ]
       },
+      "glacier-soft": {
+        "role": "primary",
+        "displayName": "Glacier Soft",
+        "canonical": "#C7E8FF",
+        "tonalRamp": [
+          "#0F2B3D",
+          "#1C4B69",
+          "#2E6F99",
+          "#4A96C7",
+          "#73BBE8",
+          "#9FD4F5",
+          "#C7E8FF",
+          "#EBF7FF"
+        ]
+      },
       "warm-dusk-sand": {
         "role": "secondary",
         "displayName": "Warm Dusk Sand",
+        "canonical": "#AE9F86",
+        "tonalRamp": [
+          "#2E281F",
+          "#4D4334",
+          "#70634E",
+          "#91826A",
+          "#AE9F86",
+          "#C7BCA8",
+          "#DFD8CA",
+          "#F2EFE8"
+        ]
+      },
+      "warm-dusk-peach": {
+        "role": "secondary",
+        "displayName": "Warm Dusk Peach",
         "canonical": "#E8B49A",
         "tonalRamp": [
           "#3B2318",
@@ -47,6 +92,21 @@
           "#E8B49A",
           "#F2D2C1",
           "#FAF0EA"
+        ]
+      },
+      "warm-crest": {
+        "role": "secondary",
+        "displayName": "Warm Crest",
+        "canonical": "#FFE5CE",
+        "tonalRamp": [
+          "#422A16",
+          "#6E4826",
+          "#9E6B3E",
+          "#CC905A",
+          "#EBBA8D",
+          "#F7D2AF",
+          "#FFE5CE",
+          "#FFF5EC"
         ]
       },
       "ember-signal": {
@@ -64,34 +124,34 @@
           "#FDE3DA"
         ]
       },
-      "ember-light-ink": {
-        "role": "secondary",
-        "displayName": "Ember Light Ink",
-        "canonical": "#C85028",
+      "failure-red": {
+        "role": "tertiary",
+        "displayName": "Failure Red",
+        "canonical": "#FF2A52",
         "tonalRamp": [
-          "#381408",
-          "#632410",
-          "#91371A",
-          "#C85028",
-          "#DF7450",
-          "#EC9B80",
-          "#F5C4B4",
-          "#FCEAE4"
+          "#4A0714",
+          "#800E24",
+          "#B81837",
+          "#EB2148",
+          "#FF2A52",
+          "#FF6683",
+          "#FFA3B5",
+          "#FFDCE3"
         ]
       },
-      "deep-midnight": {
+      "planetary-dome": {
         "role": "neutral",
-        "displayName": "Deep Midnight",
-        "canonical": "#081030",
+        "displayName": "Planetary Dome",
+        "canonical": "#070B1C",
         "tonalRamp": [
-          "#040818",
-          "#081030",
-          "#121E4D",
-          "#22326E",
-          "#3D508F",
-          "#6577B0",
-          "#9BA8D1",
-          "#D7DDF0"
+          "#03050D",
+          "#070B1C",
+          "#121A3B",
+          "#222E5E",
+          "#3B4B85",
+          "#6374AD",
+          "#99A7D1",
+          "#D6DDF0"
         ]
       },
       "abyss-ground": {
@@ -127,46 +187,16 @@
       "archival-ink": {
         "role": "neutral",
         "displayName": "Archival Ink",
-        "canonical": "#F2F1EE",
+        "canonical": "#F7F6F2",
         "tonalRamp": [
-          "#1C1B19",
-          "#363532",
-          "#575550",
-          "#7D7B75",
-          "#A6A39C",
-          "#CCCAC3",
-          "#E3E1DB",
-          "#F2F1EE"
-        ]
-      },
-      "slate-body-dark": {
-        "role": "neutral",
-        "displayName": "Slate Body Dark",
-        "canonical": "#C8D0E0",
-        "tonalRamp": [
-          "#171C26",
-          "#2B3445",
-          "#434F66",
-          "#606E8A",
-          "#8291AD",
-          "#A6B2C9",
-          "#C8D0E0",
-          "#E8ECF5"
-        ]
-      },
-      "slate-muted-dark": {
-        "role": "neutral",
-        "displayName": "Slate Muted Dark",
-        "canonical": "#96A0B5",
-        "tonalRamp": [
-          "#171B24",
-          "#2B3140",
-          "#424B5E",
-          "#5E6880",
-          "#7A859E",
-          "#96A0B5",
-          "#BCC3D1",
-          "#E3E6ED"
+          "#1F1E1B",
+          "#3A3934",
+          "#5C5A52",
+          "#828077",
+          "#ABA89E",
+          "#CFCDC4",
+          "#E8E6DF",
+          "#F7F6F2"
         ]
       },
       "archival-bone": {
@@ -184,64 +214,49 @@
           "#F7F3EB"
         ]
       },
-      "slate-body-light": {
-        "role": "neutral",
-        "displayName": "Slate Body Light",
-        "canonical": "#232D4A",
+      "glacier-poster": {
+        "role": "secondary",
+        "displayName": "Glacier Poster",
+        "canonical": "#9AC5F0",
         "tonalRamp": [
-          "#0D1221",
-          "#182038",
-          "#232D4A",
-          "#38466B",
-          "#55648C",
-          "#7B89AD",
-          "#AAB4CF",
-          "#DCE1ED"
+          "#0E2238",
+          "#1A3B61",
+          "#2B598C",
+          "#447BB5",
+          "#699ED6",
+          "#9AC5F0",
+          "#C4DEF7",
+          "#E8F3FC"
         ]
       },
-      "slate-muted-light": {
+      "github-shell-light": {
         "role": "neutral",
-        "displayName": "Slate Muted Light",
-        "canonical": "#4B546B",
+        "displayName": "GitHub Shell Light",
+        "canonical": "#FFFFFF",
         "tonalRamp": [
-          "#14171F",
-          "#242A38",
-          "#363E52",
-          "#4B546B",
-          "#69738C",
-          "#8E97AD",
-          "#B8BFCE",
-          "#E1E5ED"
+          "#1F2328",
+          "#424A53",
+          "#6E7781",
+          "#8C959F",
+          "#AFB8C1",
+          "#D0D7DE",
+          "#EAECEF",
+          "#FFFFFF"
         ]
       },
-      "heatmap-well-dark": {
+      "github-shell-dark": {
         "role": "neutral",
-        "displayName": "Heatmap Well Dark",
-        "canonical": "#0E1320",
+        "displayName": "GitHub Shell Dark",
+        "canonical": "#0D1117",
         "tonalRamp": [
-          "#070A12",
-          "#0E1320",
-          "#1A2236",
-          "#2C3752",
-          "#455373",
-          "#697899",
-          "#9CA8C2",
-          "#D6DCE8"
-        ]
-      },
-      "heatmap-well-light": {
-        "role": "neutral",
-        "displayName": "Heatmap Well Light",
-        "canonical": "#E5DFD3",
-        "tonalRamp": [
-          "#24211B",
-          "#403B32",
-          "#615A4E",
-          "#857D6F",
-          "#ABA395",
-          "#CCC5B8",
-          "#E5DFD3",
-          "#F5F2EB"
+          "#0D1117",
+          "#161B22",
+          "#21262D",
+          "#30363D",
+          "#484F58",
+          "#6E7681",
+          "#8B949E",
+          "#E6EDF3"
         ]
       },
       "neon-rose": {
@@ -276,67 +291,57 @@
       }
     },
     "typographyMeta": {
-      "display": {
-        "displayName": "Display",
-        "purpose": "Hero identity title with restrained glitch-tear micro-slices."
+      "hero-display": {
+        "displayName": "Hero Display",
+        "purpose": "Monumental Instrument Serif Regular + Italic identity title (Raihan / Meilano)."
       },
-      "editorial-subtitle": {
-        "displayName": "Editorial Subtitle",
-        "purpose": "Italic Instrument Serif role positioning line on the Hero card."
+      "contact-display": {
+        "displayName": "Contact Display",
+        "purpose": "Instrument Serif Regular + Italic closing headline (Get in touch.) on the Rising Horizon Footer."
       },
-      "section-heading": {
-        "displayName": "Section Heading",
-        "purpose": "Numbered section headers (01 Loadout through 04 Comms)."
+      "editorial-lead": {
+        "displayName": "Editorial Lead",
+        "purpose": "Full-width Dossier statement copy over deep cobalt Bayer texture."
       },
       "metric-figure": {
         "displayName": "Metric Figure",
-        "purpose": "High-impact numeric readouts in Field Data tiles and Heatmap KPIs."
+        "purpose": "Bold tabular figures inside the 4 Bayer Field Data mini-posters."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Dossier narrative bio and language row titles."
+        "purpose": "Dossier bio lines, Architecture stack lists, and Language row titles."
       },
       "mono-telemetry": {
         "displayName": "Mono Telemetry",
-        "purpose": "Card topbars, category dividers, commit boxes, and Dispatch terminal lines."
+        "purpose": "Card headers (01-06), Swiss ruler readouts, Android-safe Dispatch ticker, and Stream Graph KPIs."
       },
       "mono-micro": {
         "displayName": "Mono Micro",
-        "purpose": "Captions, specialty pills, heatmap axes, and portrait figure labels."
+        "purpose": "3D phone wireframe captions, mini-poster footers, heatmap axes, and Comms labels."
       }
     },
     "shadows": [
       {
-        "name": "plate-shadow-dark",
-        "value": "5px 5px 0 #02040C",
-        "purpose": "Hard architectural offset shadow under dark-mode full-width plates."
-      },
-      {
         "name": "plate-shadow-light",
-        "value": "5px 5px 0 #081030",
-        "purpose": "Hard architectural offset shadow under light-mode full-width plates."
+        "value": "3px 3px 0 rgba(8,16,48,0.22)",
+        "purpose": "Subtle offset print shadow separating dark Cobalt Bayer plates from GitHub's #FFFFFF light canvas."
       },
       {
-        "name": "tile-shadow-dark",
-        "value": "4px 4px 0 #02040C",
-        "purpose": "Hard offset shadow under Field Data KPI tiles in dark mode."
+        "name": "text-legible",
+        "value": "0 1.4px 1.6px rgba(4,9,30,0.92)",
+        "purpose": "SVG #tshadow filter preserving crisp text contrast directly over full-bleed 8x8 Bayer dither."
       },
       {
-        "name": "tile-shadow-light",
-        "value": "4px 4px 0 #081030",
-        "purpose": "Hard offset shadow under Field Data KPI tiles in light mode."
-      },
-      {
-        "name": "comm-shadow",
-        "value": "3px 3px 0 #081030",
-        "purpose": "Compact offset shadow for 188x64 Comms cards and Dossier portrait frame."
+        "name": "hero-title-shadow",
+        "value": "0 4px 6px rgba(7,8,15,0.72)",
+        "purpose": "SVG #heroshadow filter grounding monumental Instrument Serif headings."
       }
     ],
     "motion": [
       {
         "name": "pulse-dot",
         "value": "2.4s ease-in-out infinite",
-        "purpose": "Live status indicator pips on Hero, Dossier, and Field Data tiles."
+        "purpose": "Live status indicator pips on Hero pill, Dispatch bar, and failed E2E markers."
       },
       {
         "name": "cursor-blink",
@@ -344,24 +349,24 @@
         "purpose": "Terminal block cursor in the Hero Dispatch strip."
       },
       {
-        "name": "glitch-tear",
-        "value": "7.2s steps(1, end) infinite",
-        "purpose": "Restrained 160ms horizontal chromatic slice on Hero display heading."
+        "name": "dispatch-ticker",
+        "value": "15s linear infinite",
+        "purpose": "GitHub-Android-safe SMIL opacity crossfade cycling 3 Hero dispatches without <mask>."
+      },
+      {
+        "name": "architecture-spine-pulse",
+        "value": "5.6s linear infinite",
+        "purpose": "Single restrained #E8B49A signal pulse traversing the 4-layer data-flow spine."
+      },
+      {
+        "name": "map3d-yaw",
+        "value": "14s linear infinite",
+        "purpose": "Synchronized SMIL perspective yaw oscillation (±0.22 rad) across 6 wireframe phone cards and Bezier signal edges."
       },
       {
         "name": "scan-beam",
-        "value": "8s linear infinite",
-        "purpose": "Subtle vertical telemetry scan line across Hero (8s) and Thermal Heatmap (9.5s)."
-      },
-      {
-        "name": "dispatch-typewriter",
-        "value": "15s linear infinite",
-        "purpose": "Safari/Camo-safe SMIL <mask> reveal cycling 3 positioning dispatches."
-      },
-      {
-        "name": "loadout-cursor",
-        "value": "24s discrete infinite",
-        "purpose": "SMIL traveling selection frame stepping across all 30 Loadout tech tiles."
+        "value": "9-10s linear infinite",
+        "purpose": "Subtle vertical telemetry scan beam on Hero, Dossier, Languages, and Thermal Heatmap."
       }
     ],
     "breakpoints": [
@@ -381,98 +386,81 @@
   },
   "components": [
     {
-      "name": "Architectural Plate (Dark)",
+      "name": "Full-Bleed Bayer Dither Plate",
       "kind": "card",
-      "refersTo": "architectural-plate-dark",
-      "description": "Primary dark-mode card plate with Bayer perimeter, framed reading scrim, and 5px hard offset shadow.",
-      "html": "<div class=\"ds-plate-dark\"><div class=\"ds-plate-scrim-dark\"><div class=\"ds-plate-header\"><span class=\"ds-sq-accent\"></span><span class=\"ds-mono-title\">PROFILE // ROXYMAYFORD</span><span class=\"ds-mono-accent\">FDE · AI ENGINEER</span></div><h2 class=\"ds-display\">Raihan Meilano</h2><p class=\"ds-editorial\">Forward Deployed Engineer &amp; AI Engineer</p></div></div>",
-      "css": ".ds-plate-dark{background:#081030;background-image:radial-gradient(#1332D6 1px,transparent 1px);background-size:6px 6px;border:1.25px solid #F2F1EE;box-shadow:5px 5px 0 #02040C;padding:10px;color:#F2F1EE;font-family:'Geist',sans-serif;}.ds-plate-scrim-dark{background:rgba(8,16,48,0.86);border:0.75px solid rgba(242,241,238,0.16);padding:16px 20px;}.ds-plate-header{display:flex;align-items:center;gap:8px;font-family:'Geist Mono',monospace;font-size:10px;letter-spacing:0.10em;margin-bottom:16px;}.ds-sq-accent{width:8px;height:8px;background:#5AB9FC;display:inline-block;}.ds-mono-title{color:#96A0B5;flex:1;}.ds-mono-accent{color:#5AB9FC;font-weight:600;}.ds-display{margin:0;font-size:32px;font-weight:700;letter-spacing:-0.03em;text-align:center;}.ds-editorial{margin:6px 0 0;font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-size:20px;color:#E8B49A;text-align:center;}"
+      "refersTo": "dither-plate",
+      "description": "2px-radius full-bleed Electric Cobalt + Warm Dusk Sand 8x8 Bayer poster plate with #tshadow legibility.",
+      "html": "<div class=\"ds-dither-plate\"><div class=\"ds-top-bar\"><span>01 / DOSSIER</span><span>RAIHAN MEILANO</span></div><p class=\"ds-lead\">Between <em>datasets</em> and <em>notebooks.</em> Messy data becomes a <em>pattern,</em> then <strong>ships.</strong></p></div>",
+      "css": ".ds-dither-plate{background:#081358;background-image:radial-gradient(#1332D6 1px,transparent 1px);background-size:4px 4px;border:1px solid rgba(247,246,242,0.22);border-radius:2px;padding:24px 28px;color:#F7F6F2;font-family:'Geist',sans-serif;}.ds-top-bar{display:flex;justify-content:space-between;font-family:'Geist Mono',monospace;font-size:10.5px;letter-spacing:0.14em;margin-bottom:20px;text-shadow:0 1.4px 1.6px rgba(4,9,30,0.92);}.ds-lead{margin:0;font-size:22px;letter-spacing:-0.03em;line-height:1.25;}.ds-lead em{font-style:normal;color:#C7E8FF;}.ds-lead strong{font-weight:500;color:#FFE5CE;}"
     },
     {
-      "name": "Architectural Plate (Light)",
-      "kind": "card",
-      "refersTo": "architectural-plate-light",
-      "description": "Archival Bone light-mode card plate with Electric Cobalt Bayer border and Deep Midnight offset shadow.",
-      "html": "<div class=\"ds-plate-light\"><div class=\"ds-plate-scrim-light\"><div class=\"ds-plate-header-light\"><span class=\"ds-sq-cobalt\"></span><span class=\"ds-mono-title-light\">DOSSIER // UNIT ROXYMAYFORD</span><span class=\"ds-mono-cobalt\">LIVE TELEMETRY</span></div><p class=\"ds-body-light\">Bridging applied AI research and forward-deployed production systems.</p></div></div>",
-      "css": ".ds-plate-light{background:#EDE6D7;background-image:radial-gradient(#1332D6 1px,transparent 1px);background-size:6px 6px;border:1.25px solid #081030;box-shadow:5px 5px 0 #081030;padding:10px;color:#081030;font-family:'Geist',sans-serif;}.ds-plate-scrim-light{background:rgba(237,230,215,0.90);border:0.75px solid rgba(8,16,48,0.16);padding:16px 20px;}.ds-plate-header-light{display:flex;align-items:center;gap:8px;font-family:'Geist Mono',monospace;font-size:10px;letter-spacing:0.10em;margin-bottom:12px;}.ds-sq-cobalt{width:8px;height:8px;background:#1332D6;display:inline-block;}.ds-mono-title-light{font-weight:700;flex:1;}.ds-mono-cobalt{color:#4B546B;}.ds-body-light{margin:0;font-size:14px;font-weight:500;line-height:1.5;color:#081030;}"
-    },
-    {
-      "name": "Section Index Header",
+      "name": "Swiss Graduated Ruler",
       "kind": "nav",
-      "refersTo": "section-badge-dark",
-      "description": "Numbered Swiss section header with inverted index block and Bayer 3-dot hairline rail.",
-      "html": "<div class=\"ds-section-hdr\"><span class=\"ds-index-badge\">01</span><span class=\"ds-section-title\">Loadout</span><span class=\"ds-rail-line\"></span><span class=\"ds-section-tag\">STACK</span></div>",
-      "css": ".ds-section-hdr{display:flex;align-items:center;gap:12px;background:#07080F;padding:10px 14px;color:#F2F1EE;}.ds-index-badge{display:inline-flex;align-items:center;justify-content:center;width:38px;height:22px;background:#F2F1EE;color:#07080F;font-family:'Geist Mono',monospace;font-size:10.5px;font-weight:700;box-shadow:2px 2px 0 #02040C;}.ds-section-title{font-family:'Geist',sans-serif;font-size:15px;font-weight:700;letter-spacing:-0.01em;}.ds-rail-line{flex:1;height:1px;background:rgba(242,241,238,0.28);}.ds-section-tag{font-family:'Geist Mono',monospace;font-size:9.5px;font-weight:600;letter-spacing:0.12em;color:#96A0B5;}"
+      "refersTo": "swiss-ruler",
+      "description": "Graduated section progress ruler (01/06 to 06/06) with #5AB9FC active hairline, vertical needle, and #070B1C mono readout.",
+      "html": "<div class=\"ds-ruler\"><span class=\"ds-ruler-pill\">02 / 06 · ARCHITECTURE</span><div class=\"ds-ruler-track\"><span class=\"ds-ruler-active\"></span><span class=\"ds-ruler-needle\"></span></div></div>",
+      "css": ".ds-ruler{background:#081358;padding:12px 16px;font-family:'Geist Mono',monospace;}.ds-ruler-pill{display:inline-block;background:rgba(7,11,28,0.88);border:0.75px solid rgba(247,246,242,0.22);border-radius:2px;padding:3px 10px;font-size:9.5px;letter-spacing:0.08em;color:#F7F6F2;margin-bottom:6px;}.ds-ruler-track{position:relative;height:12px;border-top:1px solid rgba(242,241,238,0.24);}.ds-ruler-active{position:absolute;top:-1px;left:0;width:34%;height:1.2px;background:#5AB9FC;}.ds-ruler-needle{position:absolute;top:-5px;left:34%;width:1.5px;height:18px;background:#F2F1EE;}"
     },
     {
-      "name": "Specialty Pill (Dark & Light)",
-      "kind": "chip",
-      "refersTo": "specialty-pill-dark",
-      "description": "Zero-radius mono capability pill rendered along the bottom of the Loadout inventory card.",
-      "html": "<div class=\"ds-pill-row\"><span class=\"ds-pill-dark\">FORWARD DEPLOYED ENG</span><span class=\"ds-pill-light\">APPLIED AI &amp; LOCAL LLM</span></div>",
-      "css": ".ds-pill-row{display:flex;gap:10px;flex-wrap:wrap;}.ds-pill-dark{display:inline-flex;align-items:center;height:26px;padding:0 12px;background:rgba(19,50,214,0.28);border:1px solid rgba(90,185,252,0.50);color:#F2F1EE;font-family:'Geist Mono',monospace;font-size:8.8px;font-weight:600;letter-spacing:0.06em;}.ds-pill-light{display:inline-flex;align-items:center;height:26px;padding:0 12px;background:rgba(19,50,214,0.10);border:1px solid rgba(19,50,214,0.44);color:#081030;font-family:'Geist Mono',monospace;font-size:8.8px;font-weight:600;letter-spacing:0.06em;}"
+      "name": "Action Button Pair",
+      "kind": "button",
+      "refersTo": "action-btn-primary",
+      "description": "2px-radius primary/secondary action buttons matching porto-new .dither-action-btn.",
+      "html": "<div class=\"ds-btn-row\"><a href=\"#\" class=\"ds-btn-primary\">SEND EMAIL →</a><a href=\"#\" class=\"ds-btn-secondary\">OPEN PORTFOLIO ↗</a></div>",
+      "css": ".ds-btn-row{display:flex;gap:12px;}.ds-btn-primary,.ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 18px;border-radius:2px;font-family:'Geist Mono',monospace;font-size:10px;font-weight:500;letter-spacing:0.1em;text-decoration:none;transition:opacity 0.15s ease;}.ds-btn-primary{background:#F7F6F2;color:#07080F;border:1px solid #F7F6F2;}.ds-btn-secondary{background:rgba(11,24,82,0.78);color:#F7F6F2;border:1px solid rgba(247,246,242,0.38);}"
     },
     {
       "name": "Comms Link Card",
       "kind": "button",
-      "refersTo": "comm-card-dark",
-      "description": "188x64 clickable contact card pairing an inverted 46px icon block with channel label and handle.",
-      "html": "<a href=\"#\" class=\"ds-comm-card\"><span class=\"ds-comm-icon\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18\"/></svg></span><span class=\"ds-comm-meta\"><span class=\"ds-comm-label\">WEBSITE</span><span class=\"ds-comm-val\">raihanmeilano.vercel.app</span></span></a>",
-      "css": ".ds-comm-card{display:inline-flex;align-items:stretch;width:188px;height:60px;background:#081030;border:1.25px solid #F2F1EE;box-shadow:3px 3px 0 #02040C;text-decoration:none;transition:transform 0.15s ease;}.ds-comm-card:hover,.ds-comm-card:focus-visible{transform:translate(-1px,-1px);outline:2px solid #5AB9FC;outline-offset:2px;}.ds-comm-card:active{transform:translate(1px,1px);}.ds-comm-icon{width:46px;background:#F2F1EE;color:#07080F;display:flex;align-items:center;justify-content:center;}.ds-comm-meta{display:flex;flex-direction:column;justify-content:center;padding:0 10px;gap:3px;}.ds-comm-label{font-family:'Geist Mono',monospace;font-size:9px;font-weight:700;letter-spacing:0.10em;color:#5AB9FC;}.ds-comm-val{font-family:'Geist',sans-serif;font-size:8.5px;font-weight:600;color:#F2F1EE;}"
-    },
-    {
-      "name": "Bencho Neon Thermal Swatch",
-      "kind": "custom",
-      "refersTo": "architectural-plate-dark",
-      "description": "5-stop thermal contribution legend pairing matte zero-commit orbs with Bencho Neon metaball stops.",
-      "html": "<div class=\"ds-thermal-legend\"><span class=\"ds-orb ds-orb-0\"></span><span>0</span><span class=\"ds-orb ds-orb-low\"></span><span>LOW</span><span class=\"ds-orb ds-orb-mid\"></span><span>MID</span><span class=\"ds-orb ds-orb-warm\"></span><span class=\"ds-orb ds-orb-peak\"></span><span>PEAK</span></div>",
-      "css": ".ds-thermal-legend{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;background:#0E1320;border:1px solid rgba(242,241,238,0.28);font-family:'Geist Mono',monospace;font-size:8.5px;font-weight:600;letter-spacing:0.06em;color:#96A0B5;}.ds-orb{width:8px;height:8px;border-radius:9999px;display:inline-block;}.ds-orb-0{background:#AEB3BD;}.ds-orb-low{background:#2262E2;}.ds-orb-mid{background:#68D0FF;}.ds-orb-warm{background:#FFB24A;}.ds-orb-peak{background:#FF286E;}"
+      "refersTo": "comm-card",
+      "description": "188x64 clickable contact card with monochrome icon well and untruncated handle/email readout.",
+      "html": "<a href=\"#\" class=\"ds-comm\"><span class=\"ds-comm-ico\">@</span><span class=\"ds-comm-body\"><span class=\"ds-comm-k\">EMAIL</span><span class=\"ds-comm-v\">raihan.s.a.meilano@gmail.com</span></span></a>",
+      "css": ".ds-comm{display:inline-flex;align-items:center;gap:10px;width:188px;height:60px;padding:0 8px;background:#081358;border:1px solid rgba(247,246,242,0.36);border-radius:2px;text-decoration:none;color:#F7F6F2;font-family:'Geist Mono',monospace;}.ds-comm-ico{width:32px;height:32px;border-radius:2px;background:rgba(247,246,242,0.12);color:#5AB9FC;display:flex;align-items:center;justify-content:center;flex-shrink:0;}.ds-comm-body{display:flex;flex-direction:column;gap:2px;}.ds-comm-k{font-size:8.5px;letter-spacing:0.12em;color:rgba(247,246,242,0.74);}.ds-comm-v{font-size:7.2px;letter-spacing:-0.02em;color:#F7F6F2;}"
     }
   ],
   "narrative": {
-    "northStar": "The Swiss Telemetry Press",
-    "overview": "Every card in the `roxymayford` GitHub profile README is built like a precision archival plate pulled off a modern risograph and telemetry console. Instead of soft SaaS drop shadows, generic flat gradients, or purple-and-neon AI tropes, each surface pairs deterministic 8×8 Bayer ordered-dither halftones in Electric Cobalt and Warm Dusk Sand with razor-sharp zero-radius architectural framing and calm, high-contrast reading scrims.\n\nThe system adapts cleanly across GitHub's dual color schemes (Deep Midnight in dark mode; Warm Archival Bone in light mode) and responsive desktop/mobile viewports (800px and 400px SVG viewBoxes switched at GitHub's `min-width: 1012px` breakpoint). All 52 generated SVGs are strictly self-contained for GitHub's Camo image proxy—embedding Latin WOFF2 fonts, pure-Node PNG dither rasters, normalized vector icons, and CSS/SMIL motion that honors `prefers-reduced-motion: reduce`.",
+    "northStar": "Electric Cobalt & Warm Dusk Sand — The Swiss Telemetry Press",
+    "overview": "Every card in the `roxymayford` GitHub profile README achieves 100% visual parity with `raihanmeilano.vercel.app` (`porto-new`). All 44 generated SVGs (28 static + 16 live) are strictly self-contained for GitHub's Camo image proxy with face-free abstract Bayer hero/dossier plates, an asymmetric 2-zone FDE Architecture Blueprint, anonymized 3D E2E Flow Map and Stream Graph, noise-filtered Languages telemetry, Bencho Neon Thermal Activity Heatmap, untruncated Comms cards, and the Rising Planetary Horizon Footer.",
     "keyCharacteristics": [
-      "Authentic 8×8 Bayer ordered-dither halftones (`BAYER_8` normalized `(v + 0.5) / 64`) rendered via pure Node.js PNG encoding (`scripts/lib/png.mjs` and `scripts/lib/bayer.mjs`) with `image-rendering: pixelated` on dither plates and smooth bicubic scaling on thermal metaballs.",
-      "Dual-polarity editorial palette lifted directly from `raihanmeilano.vercel.app` (`porto-new`), strictly prohibiting purple/lavender accents or cheap matrix-green terminals.",
-      "Bencho Neon Gaussian metaball contribution field (`scripts/lib/heatmap.mjs`) combining concentric thermal contours (`NEON_RING_LUT`) and diffused commit heat (`NEON_HEAT_LUT`) over a smoked Bayer stipple well.",
-      "Zero-script, zero-external-URL Camo-safe SVG architecture with Safari-safe `<mask>` typewriter reveals and full static fallback states at `t = 0`."
+      "Face-free abstract Hero (`heroAbstractBayerPlate`) in pure 2-color Electric Cobalt (#1332D6) + Warm Dusk Sand (#AE9F86) 8x8 Bayer dither with zero <mask> tags and Android-safe `dispatchTicker`.",
+      "Face-free full-width `01 / DOSSIER` with balanced editorial hierarchy and single background Bayer <image>.",
+      "Asymmetric 2-zone `02 / ARCHITECTURE` blueprint with 4-layer data-flow spine, aligned 16px monochrome icons, one #E8B49A pulse, and Production Targets column.",
+      "Anonymized `03 / E2E FLOW MAP` (3D wireframe phone cards with ±0.22 rad SMIL yaw) and `03B / E2E STREAM` (wiggle-stack cubic B-spline ribbons in #5AB9FC, #1332D6, #E8B49A)."
     ],
     "rules": [
       {
-        "name": "The Framed Reading Mat Rule",
-        "body": "Every Bayer-dithered card places a calm semi-opaque reading scrim (`rgba(8,16,48,0.86)` dark; `rgba(237,230,215,0.90)` light) inset `10px` on desktop (`7px` on mobile) with a `0.75px` inner hairline divider. Full-strength 8×8 Bayer blooms frame the outer perimeter while all foreground text maintains `>= 6:1` contrast with zero dot collision.",
+        "name": "The Full-Bleed Calibrated Dither Rule",
+        "body": "Cards never hide their 8x8 Bayer texture behind opaque flat center scrims; calibrated dark-cobalt FBM mood pairs and #tshadow/#heroshadow filters sustain >= 7:1 contrast directly over living halftone texture.",
         "section": "colors"
       },
       {
-        "name": "The No-Purple / No-Matrix-Green Rule",
-        "body": "Neither UI chrome nor language spectrum segments may introduce purple, violet, lavender, or `#00FF00` terminal greens; all multi-series data maps strictly through the curated Electric Cobalt / Glacier Sky / Warm Dusk Sand / Ember / Slate ramps in `LANGUAGE_PALETTE`.",
+        "name": "The Zero-Face & Zero-Internal-Leak Rule",
+        "body": "Neither Hero nor 01 / DOSSIER embeds portrait photography or portrait-luma/hero-luma masks, and map3d/streamgraph strictly omit internal project codenames.",
         "section": "colors"
       },
       {
         "name": "The Zero-FOIT Swap Rule",
-        "body": "Every embedded `@font-face` declaration in `scripts/lib/fonts.mjs` must include `font-display: swap;` so large SVGs (`170–240 KB`) rendered through `<img>` never suffer Flash of Invisible Text while Chromium or Safari decodes base64 WOFF2 streams.",
+        "body": "Every embedded @font-face WOFF2 declaration includes font-display: swap; and only the required font subsets are embedded per SVG.",
         "section": "typography"
       }
     ],
     "dos": [
-      "Do keep every card's reading surface protected by the framed reading scrim (`rgba(8,16,48,0.86)` dark; `rgba(237,230,215,0.90)` light) so foreground text holds `>= 6:1` contrast over Bayer edge blooms.",
-      "Do use `image-rendering: pixelated` on 8×8 Bayer dither plates, portraits, and spectrum bars, and omit it on the Thermal Contribution Heatmap so Gaussian metaball contours stay smooth.",
-      "Do animate typewriter reveals exclusively with `<mask>` elements whose initial state (`t = 0`) displays line 0 at full width for Safari, GitHub Camo, and `prefers-reduced-motion` compatibility.",
-      "Do author mobile-specific copy strings when `400px` viewBox columns get tight instead of clipping mid-word with ellipses.",
-      "Do keep all 52 generated SVGs under `300 KB`, free of `<script>`, `javascript:`, `NaN`, `undefined`, and external `http(s)://` references."
+      "Do keep hero-*.svg face-free and free of <mask> tags for GitHub Android safety.",
+      "Do keep live/record-*.svg face-free with exactly 1 background Bayer <image>.",
+      "Do keep all 44 SVGs (28 static + 16 live) under 300 KB with zero <script>, external URLs, NaN, or undefined.",
+      "Do use image-rendering: pixelated on Bayer plates and smooth bicubic scaling on the thermal heatmap.",
+      "Do render full Comms URLs and email addresses without ellipsis truncation."
     ],
     "donts": [
-      "Don't introduce purple, violet, lavender, or neon-green (`#00FF00`) colors anywhere in cards, icons, or charts.",
-      "Don't apply rounded corners (`border-radius > 0`) or blurred CSS/SVG drop shadows (`feDropShadow`, `box-shadow` with blur) to architectural plates or tiles.",
-      "Don't use zero-width `<clipPath>` animations for text reveals (Safari drops clipped text permanently behind `<img>`).",
-      "Don't omit `font-display: swap` on inline `@font-face` WOFF2 rules or load external Google Fonts URLs inside SVGs.",
-      "Don't render raw GitHub language bytes without the `EXCLUDED_LANGUAGES` filter, `1,500,000` byte single-repo cap, and `0.12×` Jupyter damping."
+      "Don't add opaque flat boxes over the center of Bayer plates or reintroduce header-*/loadout-* SVGs.",
+      "Don't introduce purple, violet, lavender, or #00FF00 matrix-green accents.",
+      "Don't use <mask> animations on Hero text or filter=\"url(#tshadow)\" on SMIL-animated text.",
+      "Don't allow 3D phone cards to overlap at any yaw keyframe or KPI labels to collide."
     ]
   },
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "5336b4bc7c232bef2733bd98de97380e1077fc84013fc308c6b5ba190c12e753"
+    "digest": "41cbc73af093413788bde997e8e467c8387539567d6a57386980bf6d80d1bbd1"
   }
 }

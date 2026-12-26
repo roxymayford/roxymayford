@@ -1,0 +1,22 @@
+{
+  "project": "MOBILE E2E · FLUTTER + MAESTRO",
+  "baseline": true,
+  "updatedAt": "2026-12-26",
+  "totalRuns": 42,
+  "activeDays": 18,
+  "cleanStreak": 6,
+  "passRate": 100,
+  "flows": [
+    { "id": "smoke", "label": "Smoke Launch" },
+    { "id": "auth", "label": "Auth & Feed" },
+    { "id": "checkout", "label": "Catalog & Cart" }
+  ],
+  "weeks": [
+    { "week": "W47", "smoke": 12, "auth": 18, "checkout": 24, "failed": false },
+    { "week": "W48", "smoke": 14, "auth": 22, "checkout": 28, "failed": false },
+    { "week": "W49", "smoke": 16, "auth": 20, "checkout": 34, "failed": false },
+    { "week": "W50", "smoke": 15, "auth": 26, "checkout": 30, "failed": false },
+    { "week": "W51", "smoke": 18, "auth": 28, "checkout": 38, "failed": false },
+    { "week": "W52", "smoke": 20, "auth": 30, "checkout": 42, "failed": false }
+  ]
+}

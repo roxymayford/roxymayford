@@ -30,7 +30,7 @@ export const profile = {
     apps: {
       value: '5',
       unit: 'SHIPPED APPS',
-      caption: 'YGGDRASIL · TOMASICK · COSTKU'
+      caption: 'YGGDRASIL · COSTKU · CV'
     },
     cv: {
       value: '95.26%',
