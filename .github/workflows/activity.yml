@@ -1,0 +1,66 @@
+name: Refresh Profile Activity
+
+on:
+  schedule:
+    # 00:23 WIB (UTC+7)
+    - cron: "23 17 * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "scripts/**"
+      - ".github/workflows/activity.yml"
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: activity-output
+  cancel-in-progress: false
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Refresh live GitHub activity
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/refresh-activity.mjs "$GITHUB_REPOSITORY_OWNER"
+
+      - name: Render SVG profile cards
+        run: node scripts/render.mjs
+
+      - name: Verify committed static assets match
+        run: git diff --exit-code -- README.md assets/svg
+
+      - name: Publish live SVGs to orphan output branch
+        if: github.event_name != 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd live
+          git init
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B output
+          git add -A
+          git commit -m "chore(live): refresh profile activity SVGs"
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin output

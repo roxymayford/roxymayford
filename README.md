@@ -1,110 +1,115 @@
 <div align="center">
-  <a href="https://costku.site">
-    <img src="./assets/github-banner-rounded.png" width="100%" alt="Roxy Mayford Banner" />
-  </a>
 
-  <br/><br/>
+<a href="https://raihanmeilano.vercel.app">
+<picture>
+  <source media="(prefers-color-scheme: dark) and (min-width: 1012px)" srcset="assets/svg/hero-dark.svg" />
+  <source media="(prefers-color-scheme: light) and (min-width: 1012px)" srcset="assets/svg/hero-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="assets/svg/hero-dark-mobile.svg" />
+  <img src="assets/svg/hero-light-mobile.svg" alt="Raihan Meilano — Forward Deployed Engineer & AI Engineer" width="100%" />
+</picture>
+</a>
 
-  <a href="https://github.com/roxymayford">
-    <img src="./assets/terminal.svg" width="36" height="36" alt="Code Terminal" />
-  </a>
-  <br/>
+<a href="https://raihanmeilano.vercel.app">
+<picture>
+  <source media="(prefers-color-scheme: dark) and (min-width: 1012px)" srcset="https://raw.githubusercontent.com/roxymayford/roxymayford/output/record-dark.svg" />
+  <source media="(prefers-color-scheme: light) and (min-width: 1012px)" srcset="https://raw.githubusercontent.com/roxymayford/roxymayford/output/record-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/roxymayford/roxymayford/output/record-dark-mobile.svg" />
+  <img src="https://raw.githubusercontent.com/roxymayford/roxymayford/output/record-light-mobile.svg" alt="Dossier — Raihan Meilano (roxymayford)" width="100%" />
+</picture>
+</a>
 
-  <a href="https://github.com/roxymayford">
-    <img src="./assets/typewriter.svg" alt="Roxy Mayford Pixel Typewriter" />
-  </a>
+<picture>
+  <source media="(prefers-color-scheme: dark) and (min-width: 1012px)" srcset="https://raw.githubusercontent.com/roxymayford/roxymayford/output/stats-dark.svg" />
+  <source media="(prefers-color-scheme: light) and (min-width: 1012px)" srcset="https://raw.githubusercontent.com/roxymayford/roxymayford/output/stats-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/roxymayford/roxymayford/output/stats-dark-mobile.svg" />
+  <img src="https://raw.githubusercontent.com/roxymayford/roxymayford/output/stats-light-mobile.svg" alt="Field Data — Shipped Apps, Edge CV mAP50, Contributions, and Public Repos" width="100%" />
+</picture>
 
-  <h3>Informatics Engineering Student at Universitas Pamulang | Full Stack Web &amp; Machine Learning</h3>
+<picture>
+  <source media="(prefers-color-scheme: dark) and (min-width: 1012px)" srcset="assets/svg/header-loadout-dark.svg" />
+  <source media="(prefers-color-scheme: light) and (min-width: 1012px)" srcset="assets/svg/header-loadout-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="assets/svg/header-loadout-dark-mobile.svg" />
+  <img src="assets/svg/header-loadout-light-mobile.svg" alt="01 — Loadout" width="100%" />
+</picture>
 
-  <p>
-    <code>&gt; Just Code, Build &amp; Keep Learning_</code>
-  </p>
+<picture>
+  <source media="(prefers-color-scheme: dark) and (min-width: 1012px)" srcset="assets/svg/loadout-dark.svg" />
+  <source media="(prefers-color-scheme: light) and (min-width: 1012px)" srcset="assets/svg/loadout-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="assets/svg/loadout-dark-mobile.svg" />
+  <img src="assets/svg/loadout-light-mobile.svg" alt="Loadout — 30 Technical Items Equipped" width="100%" />
+</picture>
 
-  <p>
-    Building modern, responsive full stack web applications while exploring the deep mechanics of Machine Learning &amp; AI systems.
-  </p>
+<picture>
+  <source media="(prefers-color-scheme: dark) and (min-width: 1012px)" srcset="assets/svg/header-languages-dark.svg" />
+  <source media="(prefers-color-scheme: light) and (min-width: 1012px)" srcset="assets/svg/header-languages-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="assets/svg/header-languages-dark-mobile.svg" />
+  <img src="assets/svg/header-languages-light-mobile.svg" alt="02 — Most Used Languages" width="100%" />
+</picture>
+
+<a href="https://github.com/roxymayford">
+<picture>
+  <source media="(prefers-color-scheme: dark) and (min-width: 1012px)" srcset="https://raw.githubusercontent.com/roxymayford/roxymayford/output/languages-dark.svg" />
+  <source media="(prefers-color-scheme: light) and (min-width: 1012px)" srcset="https://raw.githubusercontent.com/roxymayford/roxymayford/output/languages-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/roxymayford/roxymayford/output/languages-dark-mobile.svg" />
+  <img src="https://raw.githubusercontent.com/roxymayford/roxymayford/output/languages-light-mobile.svg" alt="Most Used Languages — Live GitHub Telemetry" width="100%" />
+</picture>
+</a>
+
+<picture>
+  <source media="(prefers-color-scheme: dark) and (min-width: 1012px)" srcset="assets/svg/header-heatmap-dark.svg" />
+  <source media="(prefers-color-scheme: light) and (min-width: 1012px)" srcset="assets/svg/header-heatmap-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="assets/svg/header-heatmap-dark-mobile.svg" />
+  <img src="assets/svg/header-heatmap-light-mobile.svg" alt="03 — Thermal Activity" width="100%" />
+</picture>
+
+<a href="https://github.com/roxymayford">
+<picture>
+  <source media="(prefers-color-scheme: dark) and (min-width: 1012px)" srcset="https://raw.githubusercontent.com/roxymayford/roxymayford/output/heatmap-dark.svg" />
+  <source media="(prefers-color-scheme: light) and (min-width: 1012px)" srcset="https://raw.githubusercontent.com/roxymayford/roxymayford/output/heatmap-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/roxymayford/roxymayford/output/heatmap-dark-mobile.svg" />
+  <img src="https://raw.githubusercontent.com/roxymayford/roxymayford/output/heatmap-light-mobile.svg" alt="Thermal Activity — Bencho Neon Contribution Heatmap" width="100%" />
+</picture>
+</a>
+
+<picture>
+  <source media="(prefers-color-scheme: dark) and (min-width: 1012px)" srcset="assets/svg/header-comms-dark.svg" />
+  <source media="(prefers-color-scheme: light) and (min-width: 1012px)" srcset="assets/svg/header-comms-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="assets/svg/header-comms-dark-mobile.svg" />
+  <img src="assets/svg/header-comms-light-mobile.svg" alt="04 — Comms" width="100%" />
+</picture>
+
+<p align="center">
+<a href="https://raihanmeilano.vercel.app">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/svg/comm-website-dark.svg" />
+  <img src="assets/svg/comm-website-light.svg" alt="WEBSITE: raihanmeilano.vercel.app" width="188" />
+</picture>
+</a>&nbsp;
+<a href="https://www.linkedin.com/in/raihan-shandi-adrida-meilano-b13238335/">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/svg/comm-linkedin-dark.svg" />
+  <img src="assets/svg/comm-linkedin-light.svg" alt="LINKEDIN: raihan-meilano" width="188" />
+</picture>
+</a>&nbsp;
+<a href="https://www.instagram.com/raihanmeilanoo/">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/svg/comm-instagram-dark.svg" />
+  <img src="assets/svg/comm-instagram-light.svg" alt="INSTAGRAM: @raihanmeilanoo" width="188" />
+</picture>
+</a>&nbsp;
+<a href="mailto:raihan.s.a.meilano@gmail.com">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/svg/comm-email-dark.svg" />
+  <img src="assets/svg/comm-email-light.svg" alt="EMAIL: raihan.s.a.meilano@gmail.com" width="188" />
+</picture>
+</a>
+</p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark) and (min-width: 1012px)" srcset="assets/svg/footer-dark.svg" />
+  <source media="(prefers-color-scheme: light) and (min-width: 1012px)" srcset="assets/svg/footer-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="assets/svg/footer-dark-mobile.svg" />
+  <img src="assets/svg/footer-light-mobile.svg" alt="[ END OF RECORD ] — RAIHAN MEILANO · FDE & AI ENGINEER · UNIVERSITAS PAMULANG" width="100%" />
+</picture>
+
 </div>
-
-<br/>
-
-## 🚀 About Me
-
-<table>
-  <tr>
-    <td width="65%" valign="top">
-
-**Roxy Mayford**, an Informatics Engineering student at **Universitas Pamulang** deeply focused on **Full Stack Web Development** and **Machine Learning**.
-
-I enjoy crafting scalable, modern web applications from intuitive frontends to reliable backends, while actively demystifying how mathematical theory powers intelligent AI & Machine Learning models.
-
-Currently learning and actively building with:
-
-🌐 **Full Stack Web**: React, Next.js, TypeScript, Tailwind CSS, Node.js, Express, PostgreSQL, MongoDB
-
-🤖 **Machine Learning**: Python, NumPy, Pandas, Scikit Learn, PyTorch, TensorFlow
-
-📐 **Foundational Math**: Linear Algebra, Multivariable Calculus, Probability, Optimization
-
-My goal is simple: write clean code, build reliable software, and continuously evolve into a versatile engineer who creates meaningful, end to end systems.
-
-   </td>
-   <td width="35%" align="center" valign="middle">
-     <img src="./assets/bulbasaur.svg" width="220" alt="Bulbasaur Animation" />
-     <br/>
-     <sub>🌱 <i>Always evolving & leveling up!</i></sub>
-   </td>
-  </tr>
-</table>
-
-<br/>
-
-<div align="center">
-  <img src="./assets/cat-animation.svg" width="420" alt="Playing Cat Animation" />
-</div>
-
-<br/><br/>
-
-<h2 align="center">🤝 Connect</h2>
-
-<p align="center">
-  <a href="https://costku.site" target="_blank">
-    <img src="./assets/website.svg" width="44" height="44" alt="CostKu Website" />
-  </a>
-  &nbsp;&nbsp;
-  <a href="https://github.com/roxymayford" target="_blank">
-    <img src="https://skillicons.dev/icons?i=github" width="44" height="44" alt="GitHub" />
-  </a>
-  &nbsp;&nbsp;
-  <a href="https://www.linkedin.com/in/raihan-shandi-adrida-meilano-b13238335/" target="_blank">
-    <img src="https://skillicons.dev/icons?i=linkedin" width="44" height="44" alt="LinkedIn" />
-  </a>
-  &nbsp;&nbsp;
-  <a href="mailto:contact@roxymayford.dev" target="_blank">
-    <img src="https://skillicons.dev/icons?i=gmail" width="44" height="44" alt="Gmail" />
-  </a>
-</p>
-
-<br/>
-
-<h2 align="center">💻 Tech Stack</h2>
-
-<p align="center">
-  <a href="https://skillicons.dev">
-    <img src="https://skillicons.dev/icons?i=html,css,js,ts,react,nextjs,tailwind,nodejs,express,fastapi,postgres,mongodb&perline=12" alt="Web Development Stack" />
-  </a>
-</p>
-<p align="center">
-  <a href="https://skillicons.dev">
-    <img src="https://skillicons.dev/icons?i=py,pytorch,tensorflow,sklearn,opencv,anaconda,docker,git,github,vscode,linux,postman&perline=12" alt="Machine Learning & Tools Stack" />
-  </a>
-</p>
-
-<br/>
-
-<h2 align="center">📊 GitHub Stats</h2>
-
-<p align="center">
-  <a href="https://github.com/roxymayford">
-    <img src="https://streak-stats.demolab.com/?user=roxymayford&hide_border=false&border_radius=0&background=0D1117&border=30363D&stroke=30363D&ring=EA580C&fire=EA580C&currStreakNum=FFFFFF&sideNums=FFFFFF&currStreakLabel=EA580C&sideLabels=A1A1AA&dates=71717A" alt="GitHub Streak Stats (Swiss Design)" />
-  </a>
-</p>

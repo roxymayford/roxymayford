@@ -1,0 +1,7 @@
+live/
+preview/
+node_modules/
+.DS_Store
+
+.impeccable/review/
+.impeccable/config.local.json
